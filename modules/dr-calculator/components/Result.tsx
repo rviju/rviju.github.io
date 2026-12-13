@@ -31,6 +31,7 @@ function Result({
   jan2027,
   retirementYear,
   commutation,
+  isFamilyPension,
   arrears,
   arrearsBreakdown,
   transitionDate,
@@ -41,6 +42,7 @@ function Result({
   jan2027: Jan2027PensionResult;
   retirementYear: string;
   commutation: number;
+  isFamilyPension: boolean;
   arrears: number;
   arrearsBreakdown: ArrearsBreakdown | null;
   transitionDate: string;
@@ -76,7 +78,7 @@ function Result({
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
             <AmountRow
               label={
-                arrearsBreakdown
+                isFamilyPension
                   ? 'Revised family pension as of 2027'
                   : 'Revised basic pension as of 2027'
               }

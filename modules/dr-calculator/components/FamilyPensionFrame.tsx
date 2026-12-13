@@ -6,19 +6,19 @@ import { Dispatch, useCallback, useState } from 'react';
 import {
   createFamilyPensionChangedAction,
   createFamilyPensionDateChangedAction,
-  createFamilyPensionTransitionChangedAction,
+  createFamilyPensionPeriodChangedAction,
 } from '../reducer';
 import { DrActionPayLoad, Field } from '../types';
 
 type FamilyPensionFrameProps = {
-  transition: Field<'yes' | 'no' | ''>;
+  period: Field<'before' | 'after' | ''>;
   transitionDate: Field<string>;
   familyPension: Field<string>;
   dispatch: Dispatch<DrActionPayLoad>;
 };
 
 function FamilyPensionFrame({
-  transition,
+  period,
   transitionDate,
   familyPension,
   dispatch,
@@ -27,32 +27,32 @@ function FamilyPensionFrame({
   const canMoveForward = useCallback(() => {
     setShowError(true);
     return (
-      transition.isValid &&
-      (transition.value === 'no' || (transitionDate.isValid && familyPension.isValid))
+      period.isValid &&
+      (period.value === 'before' || (transitionDate.isValid && familyPension.isValid))
     );
-  }, [transition, transitionDate.isValid, familyPension.isValid]);
+  }, [period, transitionDate.isValid, familyPension.isValid]);
 
   return (
     <Frame canMoveForward={canMoveForward}>
       <>
         <div className="text-3xl font-extrabold leading-9 tracking-tight">
-          Did you move to family pension after March 2019?
+          Did you move to family pension before or after Mar 2019?
         </div>
         <div className="mt-5 flex gap-6 text-xl">
-          {(['yes', 'no'] as const).map((answer) => (
+          {(['before', 'after'] as const).map((answer) => (
             <label key={answer} className="flex items-center gap-2">
               <input
                 type="radio"
-                name="family-pension-transition"
+                name="family-pension-period"
                 value={answer}
-                checked={transition.value === answer}
-                onChange={() => dispatch(createFamilyPensionTransitionChangedAction(answer))}
+                checked={period.value === answer}
+                onChange={() => dispatch(createFamilyPensionPeriodChangedAction(answer))}
               />
-              {answer === 'yes' ? 'Yes' : 'No'}
+              {answer === 'before' ? 'Before Mar 2019' : 'After Mar 2019'}
             </label>
           ))}
         </div>
-        {transition.value === 'yes' && (
+        {period.value === 'after' && (
           <div className="mt-6 space-y-5">
             <label className="block text-xl">
               When did you move to family pension?
@@ -70,7 +70,7 @@ function FamilyPensionFrame({
             {transitionDate.isValid === false && showError && (
               <ErrorField>{transitionDate.error}</ErrorField>
             )}
-            <div className="text-xl">Family pension at that date</div>
+            <div className="text-xl">Present family pension (without DR and ex-gratia)</div>
             <RupeeField
               value={familyPension.value}
               onChange={(value) => dispatch(createFamilyPensionChangedAction(value))}
@@ -81,8 +81,8 @@ function FamilyPensionFrame({
             )}
           </div>
         )}
-        {transition.isValid === false && showError && (
-          <ErrorField>Please select Yes or No</ErrorField>
+        {period.isValid === false && showError && (
+          <ErrorField>Please select before or after Mar 2019</ErrorField>
         )}
       </>
     </Frame>

@@ -7,11 +7,12 @@ import { createBasicPensionChangedAction } from '../reducer';
 import { BasicPensionChangedAction, Field } from '../types';
 
 type BasicPensionFrameProps = {
+  label: string;
   value: Field<string>;
   dispatch: Dispatch<BasicPensionChangedAction>;
 };
 
-function BasicPensionFrame({ value, dispatch }: BasicPensionFrameProps) {
+function BasicPensionFrame({ label, value, dispatch }: BasicPensionFrameProps) {
   const [showError, setShowError] = useState(false);
   const canMoveForward = useCallback(() => {
     dispatch(createBasicPensionChangedAction(value.value));
@@ -21,9 +22,7 @@ function BasicPensionFrame({ value, dispatch }: BasicPensionFrameProps) {
   return (
     <Frame canMoveForward={canMoveForward}>
       <>
-        <div className="text-3xl font-extrabold leading-9 tracking-tight">
-          Basic Pension at the time of retirement
-        </div>
+        <div className="text-3xl font-extrabold leading-9 tracking-tight">{label}</div>
         <RupeeField
           value={value.value}
           onChange={(value) => dispatch(createBasicPensionChangedAction(value))}
