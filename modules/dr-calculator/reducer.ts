@@ -96,7 +96,7 @@ const initial_state: DrCalculatorFormState = {
   basicPension: { value: '', isValid: false, error: '' },
   retirementYearIndex: 1,
   commutation: { value: '0', isValid: false, error: '' },
-  familyPensionTransition: { value: '', isValid: false, error: '' },
+  familyPensionTransition: { value: 'no', isValid: true },
   familyPensionDate: { value: '', isValid: false, error: '' },
   familyPension: { value: '', isValid: false, error: '' },
   dec2026: null,

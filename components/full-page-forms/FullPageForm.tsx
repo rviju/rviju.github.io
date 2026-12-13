@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import css from './FullPageForm.module.css';
@@ -35,18 +36,22 @@ const FrameInternal: React.FC<FrameInternalProps> = ({
   children,
 }) => {
   const styles = getStyles(state);
+  const frameRef = useRef<HTMLLIElement>(null);
 
-  const callBackRef = useCallback(
-    (node: HTMLLIElement | null) => {
-      if (state === 'active') {
-        node?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea)')?.focus();
-      }
-    },
-    [state]
-  );
+  useEffect(() => {
+    if (state === 'active') {
+      const selectedRadio = frameRef.current?.querySelector<HTMLElement>(
+        'input[type="radio"]:checked'
+      );
+      const firstFocusable = frameRef.current?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([type="radio"]), select, textarea, input[type="radio"]'
+      );
+      (selectedRadio ?? firstFocusable)?.focus();
+    }
+  }, [state]);
 
   return (
-    <li ref={callBackRef} style={styles} className={`${css['frame']}`}>
+    <li ref={frameRef} style={styles} className={`${css['frame']}`}>
       {children}
       <div className={`${css['action-bar']}`}>
         {onPrevClicked ? (
@@ -163,7 +168,12 @@ const FullPageForm: React.FC<{
           <form
             autoComplete="off"
             autoCorrect="off"
-            onKeyDown={(ev) => ev.key === 'Enter' && moveNext()}
+            onKeyDown={(ev) => {
+              if (ev.key === 'Enter') {
+                ev.preventDefault();
+                moveNext();
+              }
+            }}
           >
             <ol className={`${css['list-style']}`}>
               {React.Children.map(children, (child, cIndex) => {
