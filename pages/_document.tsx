@@ -11,6 +11,13 @@ class MyDocument extends Document {
     return (
       <Html lang="en" className="scroll-smooth">
         <Head>
+          {process.env.NODE_ENV === 'production' && (
+            <script
+              async
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6377113144053479"
+              crossOrigin="anonymous"
+            />
+          )}
           <link
             rel="apple-touch-icon"
             sizes="180x180"
