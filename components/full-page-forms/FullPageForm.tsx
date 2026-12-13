@@ -39,11 +39,7 @@ const FrameInternal: React.FC<FrameInternalProps> = ({
   const callBackRef = useCallback(
     (node: HTMLLIElement | null) => {
       if (state === 'active') {
-        node
-          ?.querySelector<HTMLElement>(
-            'input:not([type="hidden"]), select, textarea, button:not([disabled])'
-          )
-          ?.focus();
+        node?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea)')?.focus();
       }
     },
     [state]
