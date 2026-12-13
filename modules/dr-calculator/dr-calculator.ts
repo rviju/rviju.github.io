@@ -235,7 +235,7 @@ export function calculateArrears(dateIndex: number, basicPension: number) {
 
   const basicPensionDrawnMonths = dateIndex <= 6 ? 94 : dateIndex === 7 ? 50 : 0;
   const basicPensionDrawn = basic.mul(basicPensionDrawnMonths);
-  const drDrawn = basicPensionDrawn.mul(oldDrFactor).div(100);
+  const drDrawn = basicPensionDrawn.mul(oldDrFactor);
   const { exGratia, additionalExgratia } = calculateDrDec2026(dateIndex, basicPension);
   const exGratiaDrawn = Big(additionalExgratia).mul(50).plus(Big(exGratia).mul(39));
   const pensionPaid = basicPensionDrawn.plus(drDrawn).plus(exGratiaDrawn);

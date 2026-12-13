@@ -385,11 +385,11 @@ describe('DR Calculator projection for Jan 2027', () => {
 
 describe('DR Calculator arrears projection through Dec 2026', () => {
   it('subtracts the separately paid ex-gratia amounts', () => {
-    expect(calculateArrears(1, 1200)).toBe(3039122.6);
+    expect(calculateArrears(1, 1200)).toBe(1560165.21);
   });
 
   it('uses the Mar 2019 and Nov 2022 revision factors and subtracts amounts drawn', () => {
-    expect(calculateArrears(7, 1000)).toBe(88052.7);
+    expect(calculateArrears(7, 1000)).toBe(69387.39);
   });
 
   it('uses the specified drawn-pension assumption for 12th BPS retirees', () => {
