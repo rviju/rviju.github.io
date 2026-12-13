@@ -12,7 +12,7 @@ const siteMetadata = {
   image: '/static/images/avatar.png',
   socialBanner: '/static/images/twitter-card.png',
   email: 'rvnotes143@gmail.com',
-  twitter: 'https://twitter.com/Vijay13085315',
+  x: 'https://x.com/Vijay13085315',
   locale: 'en-US',
   analytics: {
     // supports plausible, simpleAnalytics, umami or googleAnalytics

@@ -5,7 +5,7 @@ export type AuthorFrontMatter = {
   occupation: string;
   company: string;
   email: string;
-  twitter: string;
+  x: string;
   linkedin: string;
   github: string;
 };
