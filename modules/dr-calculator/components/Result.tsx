@@ -34,7 +34,7 @@ function Result({
   return (
     <div className="space-y-4">
       <section
-        className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950"
+        className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900"
         aria-label="Basic pension effective January 2027"
       >
         <h2 className="text-sm font-medium text-gray-700 dark:text-gray-200">
