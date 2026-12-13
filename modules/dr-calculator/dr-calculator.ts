@@ -243,3 +243,97 @@ export function calculateArrears(dateIndex: number, basicPension: number) {
 
   return Number(pensionPayable.minus(pensionPaid).toFixed(2, Big.round));
 }
+
+const mar2019Month = 2019 * 12 + 2;
+const nov2022Month = 2022 * 12 + 10;
+const oct2023Month = 2023 * 12 + 9;
+const dec2026Month = 2026 * 12 + 11;
+
+function monthsWithinRange(start: number, end: number, rangeStart: number, rangeEnd: number) {
+  return Math.max(0, Math.min(end, rangeEnd) - Math.max(start, rangeStart) + 1);
+}
+
+function calculateArrearsForRange(
+  dateIndex: number,
+  basicPension: number,
+  startMonth: number,
+  endMonth: number
+) {
+  const mar2019RevisionFactor = pensionRevisionFactorMar2019[dateIndex - 1];
+  const jan2027RevisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
+  const oldDrFactor = weightedAverageOldDrFactor[dateIndex - 1];
+  if (
+    mar2019RevisionFactor === undefined ||
+    jan2027RevisionFactor === undefined ||
+    oldDrFactor === undefined
+  ) {
+    throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
+  }
+
+  const pension = Big(basicPension);
+  const revisedBasicMar2019 = pension.mul(mar2019RevisionFactor);
+  const revisedBasicNov2022 = pension.mul(jan2027RevisionFactor);
+  const mar2019Months =
+    dateIndex <= 6 ? monthsWithinRange(startMonth, endMonth, mar2019Month, nov2022Month - 1) : 0;
+  const nov2022Months = monthsWithinRange(startMonth, endMonth, nov2022Month, dec2026Month);
+  const drArrears = revisedBasicMar2019
+    .mul(0.228789)
+    .mul(mar2019Months)
+    .plus(revisedBasicNov2022.mul(0.177266).mul(nov2022Months));
+  const pensionPayable = revisedBasicMar2019
+    .mul(mar2019Months)
+    .plus(revisedBasicNov2022.mul(nov2022Months))
+    .plus(drArrears);
+
+  const drawnMonths =
+    dateIndex <= 6
+      ? monthsWithinRange(startMonth, endMonth, mar2019Month, dec2026Month)
+      : dateIndex === 7
+      ? nov2022Months
+      : 0;
+  const basicPensionDrawn = pension.mul(drawnMonths);
+  const drDrawn = basicPensionDrawn.mul(oldDrFactor);
+  const { exGratia, additionalExgratia } = calculateDrDec2026(dateIndex, basicPension);
+  const additionalExgratiaMonths = nov2022Months;
+  const exGratiaMonths = monthsWithinRange(startMonth, endMonth, oct2023Month, dec2026Month);
+  const exGratiaDrawn = Big(additionalExgratia)
+    .mul(additionalExgratiaMonths)
+    .plus(Big(exGratia).mul(exGratiaMonths));
+
+  return pensionPayable.minus(basicPensionDrawn).minus(drDrawn).minus(exGratiaDrawn);
+}
+
+export function calculateArrearsWithFamilyPension(
+  dateIndex: number,
+  basicPension: number,
+  familyPension: number,
+  transitionDate: string
+) {
+  const [year, month] = transitionDate.split('-').map(Number);
+  const transitionMonth = year * 12 + month - 1;
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    transitionMonth <= mar2019Month ||
+    transitionMonth > dec2026Month
+  ) {
+    throw new RangeError(`Unsupported family-pension transition month: ${transitionDate}`);
+  }
+
+  const before = calculateArrearsForRange(
+    dateIndex,
+    basicPension,
+    mar2019Month,
+    transitionMonth - 1
+  );
+  const after = calculateArrearsForRange(dateIndex, familyPension, transitionMonth, dec2026Month);
+  const roundedBefore = Number(before.toFixed(2, Big.round));
+  const roundedTotal = Number(before.plus(after).toFixed(2, Big.round));
+
+  return {
+    beforeFamilyPension: roundedBefore,
+    afterFamilyPension: Number((roundedTotal - roundedBefore).toFixed(2)),
+  };
+}

@@ -1,4 +1,4 @@
-import { Jan2027PensionResult, PensionPeriodResult } from '../types';
+import { ArrearsBreakdown, Jan2027PensionResult, PensionPeriodResult } from '../types';
 
 function formatCurrency(value: number, locale: string) {
   return `₹ ${value.toLocaleString(locale, {
@@ -16,21 +16,36 @@ function AmountRow({ label, value, locale }: { label: string; value: number; loc
   );
 }
 
+function formatMonth(value: string) {
+  const [year, month] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function Result({
-  basicPension,
+  pensionAmount,
+  pensionLabel,
   dec2026,
   jan2027,
   retirementYear,
   commutation,
   arrears,
+  arrearsBreakdown,
+  transitionDate,
   locale,
 }: {
-  basicPension: string;
+  pensionAmount: string;
+  pensionLabel: string;
   dec2026: PensionPeriodResult;
   jan2027: Jan2027PensionResult;
   retirementYear: string;
   commutation: number;
   arrears: number;
+  arrearsBreakdown: ArrearsBreakdown | null;
+  transitionDate: string;
   locale: string;
 }) {
   return (
@@ -42,11 +57,7 @@ function Result({
             Retirement period: {retirementYear}
           </p>
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
-            <AmountRow
-              label="Basic Pension at the time of retirement"
-              value={Number(basicPension)}
-              locale={locale}
-            />
+            <AmountRow label={pensionLabel} value={Number(pensionAmount)} locale={locale} />
             <AmountRow label="Dearness Relief" value={dec2026.dearnessRelief} locale={locale} />
             <AmountRow label="Ex-gratia" value={dec2026.exGratia} locale={locale} />
             <AmountRow
@@ -66,7 +77,11 @@ function Result({
           </p>
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
             <AmountRow
-              label="Revised basic pension as of 2027"
+              label={
+                arrearsBreakdown
+                  ? 'Revised family pension as of 2027'
+                  : 'Revised basic pension as of 2027'
+              }
               value={jan2027.basicPension}
               locale={locale}
             />
@@ -89,7 +104,24 @@ function Result({
         <h2 className="text-sm font-medium text-gray-700 dark:text-gray-200">
           Provisional pension arrears through Dec 2026
         </h2>
+        {arrearsBreakdown && (
+          <dl className="mt-2 divide-y divide-blue-200 dark:divide-blue-800">
+            <AmountRow
+              label={`Basic pension arrears (March 2019 – ${formatMonth(
+                transitionDatePrev(transitionDate)
+              )})`}
+              value={arrearsBreakdown.beforeFamilyPension}
+              locale={locale}
+            />
+            <AmountRow
+              label={`Family pension arrears (${formatMonth(transitionDate)} – December 2026)`}
+              value={arrearsBreakdown.afterFamilyPension}
+              locale={locale}
+            />
+          </dl>
+        )}
         <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          {arrearsBreakdown && <span className="mr-2 text-sm font-medium">Total:</span>}
           {formatCurrency(arrears, locale)}
         </p>
         <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
@@ -108,6 +140,15 @@ function Result({
       </section>
     </div>
   );
+}
+
+function transitionDatePrev(value: string) {
+  const [year, month] = value.split('-').map(Number);
+  const previousMonth = new Date(Date.UTC(year, month - 2, 1));
+  return `${previousMonth.getUTCFullYear()}-${String(previousMonth.getUTCMonth() + 1).padStart(
+    2,
+    '0'
+  )}`;
 }
 
 export { Result };

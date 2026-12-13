@@ -1,4 +1,9 @@
-import { calculateArrears, calculateDrDec2026, calculateJan2027Pension } from '../dr-calculator';
+import {
+  calculateArrears,
+  calculateArrearsWithFamilyPension,
+  calculateDrDec2026,
+  calculateJan2027Pension,
+} from '../dr-calculator';
 
 const calculateDrForDec2026 = (periodIndex, basicPension) =>
   calculateDrDec2026(periodIndex, basicPension);
@@ -411,5 +416,28 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
 
   it('rejects unsupported retirement-period indices', () => {
     expect(() => calculateArrears(9, 1000)).toThrow(RangeError);
+  });
+
+  it('splits arrears at the transition month and uses the family pension only after it', () => {
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04');
+
+    expect(breakdown).toEqual({
+      beforeFamilyPension: 164054.85,
+      afterFamilyPension: 1038032.77,
+    });
+  });
+
+  it('preserves the existing arrears total if the family pension equals the basic pension', () => {
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 1200, '2020-04');
+
+    expect(breakdown.beforeFamilyPension + breakdown.afterFamilyPension).toBeCloseTo(
+      calculateArrears(1, 1200),
+      2
+    );
+  });
+
+  it('rejects transition months outside April 2019 through December 2026', () => {
+    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2019-03')).toThrow(RangeError);
+    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2027-01')).toThrow(RangeError);
   });
 });

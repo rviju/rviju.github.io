@@ -31,12 +31,21 @@ export type Jan2027PensionResult = PensionPeriodResult & {
   arrears: number;
 };
 
+export type ArrearsBreakdown = {
+  beforeFamilyPension: number;
+  afterFamilyPension: number;
+};
+
 export type DrCalculatorFormState = {
   basicPension: Field<string>;
   retirementYearIndex: number;
   commutation: Field<string>;
+  familyPensionTransition: Field<'yes' | 'no' | ''>;
+  familyPensionDate: Field<string>;
+  familyPension: Field<string>;
   dec2026: PensionPeriodResult | null;
   jan2027: Jan2027PensionResult | null;
+  arrearsBreakdown: ArrearsBreakdown | null;
   yearOptions: Array<string>;
   drCalculated: boolean;
 };
@@ -56,6 +65,21 @@ export type RetirementYearChangedAction = {
   payload: { retirementYearIndex: number };
 };
 
+export type FamilyPensionTransitionChangedAction = {
+  type: 'family_pension_transition_changed';
+  payload: 'yes' | 'no' | '';
+};
+
+export type FamilyPensionDateChangedAction = {
+  type: 'family_pension_date_changed';
+  payload: string;
+};
+
+export type FamilyPensionChangedAction = {
+  type: 'family_pension_changed';
+  payload: string;
+};
+
 export type ResetAction = {
   type: 'reset';
 };
@@ -64,4 +88,7 @@ export type DrActionPayLoad =
   | BasicPensionChangedAction
   | CommutationChangedAction
   | RetirementYearChangedAction
+  | FamilyPensionTransitionChangedAction
+  | FamilyPensionDateChangedAction
+  | FamilyPensionChangedAction
   | ResetAction;

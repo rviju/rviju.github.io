@@ -5,6 +5,7 @@ import siteMetadata from '@/data/siteMetadata';
 import { useCallback, useState } from 'react';
 import { BasicPensionFrame } from './components/BasicPensionFrame';
 import { CommutationsFrame } from './components/CommutationsFrame';
+import { FamilyPensionFrame } from './components/FamilyPensionFrame';
 import { Result } from './components/Result';
 import { RetirementYearFrame } from './components/RetirementYearFrame';
 import { createResetAction, useDrReducer } from './reducer';
@@ -54,17 +55,40 @@ function DrCalculator() {
                 options={formState.yearOptions}
                 dispatch={dispatch}
               />
-              <CommutationsFrame value={formState.commutation} dispatch={dispatch} />
+              <FamilyPensionFrame
+                transition={formState.familyPensionTransition}
+                transitionDate={formState.familyPensionDate}
+                familyPension={formState.familyPension}
+                dispatch={dispatch}
+              />
+              {formState.familyPensionTransition.value !== 'yes' && (
+                <CommutationsFrame value={formState.commutation} dispatch={dispatch} />
+              )}
             </FullPageForm>
           )}
           {showResult && formState.drCalculated && formState.dec2026 && formState.jan2027 && (
             <Result
-              basicPension={formState.basicPension.value}
               retirementYear={formState.yearOptions[formState.retirementYearIndex - 1]}
-              commutation={parseFloat(formState.commutation.value)}
+              commutation={
+                formState.familyPensionTransition.value === 'yes'
+                  ? 0
+                  : parseFloat(formState.commutation.value)
+              }
               dec2026={formState.dec2026}
               jan2027={formState.jan2027}
               arrears={formState.jan2027.arrears}
+              arrearsBreakdown={formState.arrearsBreakdown}
+              transitionDate={formState.familyPensionDate.value}
+              pensionLabel={
+                formState.familyPensionTransition.value === 'yes'
+                  ? `Family pension from ${formState.familyPensionDate.value}`
+                  : 'Basic pension at the time of retirement'
+              }
+              pensionAmount={
+                formState.familyPensionTransition.value === 'yes'
+                  ? formState.familyPension.value
+                  : formState.basicPension.value
+              }
               locale="EN-IN"
             />
           )}
