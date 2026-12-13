@@ -473,3 +473,69 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
     expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2027-01')).toThrow(RangeError);
   });
 });
+
+describe('DR Calculator selected test data', () => {
+  const selectedPensionData = [
+    { periodIndex: 8, basicPension: 20000, revisedBasicPension: 20000, arrears: 0 },
+    { periodIndex: 8, basicPension: 30000, revisedBasicPension: 30000, arrears: 0 },
+    { periodIndex: 7, basicPension: 20000, revisedBasicPension: 28600, arrears: 150920.38 },
+    { periodIndex: 7, basicPension: 25000, revisedBasicPension: 35750, arrears: 184900.48 },
+    { periodIndex: 7, basicPension: 27615, revisedBasicPension: 39489, arrears: 202875.58 },
+    { periodIndex: 7, basicPension: 35000, revisedBasicPension: 50050, arrears: 257860.67 },
+    { periodIndex: 7, basicPension: 40000, revisedBasicPension: 57200, arrears: 296840.76 },
+    { periodIndex: 7, basicPension: 45000, revisedBasicPension: 64350, arrears: 335820.86 },
+    { periodIndex: 6, basicPension: 20000, revisedBasicPension: 46600, arrears: 654244.2 },
+    { periodIndex: 6, basicPension: 25000, revisedBasicPension: 58250, arrears: 817805.25 },
+    { periodIndex: 6, basicPension: 27615, revisedBasicPension: 64343, arrears: 901171.29 },
+    { periodIndex: 6, basicPension: 35000, revisedBasicPension: 81550, arrears: 1144927.35 },
+    { periodIndex: 6, basicPension: 40000, revisedBasicPension: 93200, arrears: 1308488.4 },
+    { periodIndex: 6, basicPension: 45000, revisedBasicPension: 104850, arrears: 1472049.45 },
+    { periodIndex: 5, basicPension: 10000, revisedBasicPension: 41000, arrears: 946179.59 },
+    { periodIndex: 5, basicPension: 12000, revisedBasicPension: 49200, arrears: 1136415.51 },
+    { periodIndex: 5, basicPension: 17615, revisedBasicPension: 72222, arrears: 1672642.08 },
+    { periodIndex: 5, basicPension: 20000, revisedBasicPension: 82000, arrears: 1897359.18 },
+    { periodIndex: 5, basicPension: 22000, revisedBasicPension: 90200, arrears: 2087595.1 },
+    { periodIndex: 5, basicPension: 25000, revisedBasicPension: 102500, arrears: 2370448.98 },
+    { periodIndex: 4, basicPension: 7000, revisedBasicPension: 39340, arrears: 1208693.14 },
+    { periodIndex: 4, basicPension: 10000, revisedBasicPension: 56200, arrears: 1732418.77 },
+    { periodIndex: 4, basicPension: 12000, revisedBasicPension: 67440, arrears: 2074902.52 },
+    { periodIndex: 4, basicPension: 18000, revisedBasicPension: 101160, arrears: 3112353.79 },
+    { periodIndex: 4, basicPension: 20000, revisedBasicPension: 112400, arrears: 3459837.54 },
+    { periodIndex: 4, basicPension: 22000, revisedBasicPension: 123640, arrears: 3807321.29 },
+    { periodIndex: 3, basicPension: 3500, revisedBasicPension: 29505, arrears: 1041233.42 },
+    { periodIndex: 3, basicPension: 3550, revisedBasicPension: 29927, arrears: 1053083.33 },
+    { periodIndex: 3, basicPension: 5000, revisedBasicPension: 42150, arrears: 1519497.75 },
+    { periodIndex: 3, basicPension: 5650, revisedBasicPension: 47630, arrears: 1718193.38 },
+    { periodIndex: 3, basicPension: 6010, revisedBasicPension: 50664, arrears: 1851803.73 },
+    { periodIndex: 3, basicPension: 7000, revisedBasicPension: 59010, arrears: 2174866.84 },
+    { periodIndex: 2, basicPension: 2300, revisedBasicPension: 31418, arrears: 1267455.72 },
+    { periodIndex: 2, basicPension: 2400, revisedBasicPension: 32784, arrears: 1324571.19 },
+    { periodIndex: 2, basicPension: 3850, revisedBasicPension: 52591, arrears: 2173922.49 },
+    { periodIndex: 2, basicPension: 4000, revisedBasicPension: 54640, arrears: 2279618.65 },
+    { periodIndex: 2, basicPension: 4100, revisedBasicPension: 56006, arrears: 2336734.12 },
+    { periodIndex: 2, basicPension: 5000, revisedBasicPension: 68300, arrears: 2880773.32 },
+    { periodIndex: 1, basicPension: 1200, revisedBasicPension: 34584, arrears: 1560164.85 },
+    { periodIndex: 1, basicPension: 1250, revisedBasicPension: 36025, arrears: 1627540.42 },
+    { periodIndex: 1, basicPension: 2000, revisedBasicPension: 57640, arrears: 2651391.42 },
+    { periodIndex: 1, basicPension: 2100, revisedBasicPension: 60522, arrears: 2808638.49 },
+    { periodIndex: 1, basicPension: 2130, revisedBasicPension: 61387, arrears: 2847098.19 },
+    { periodIndex: 1, basicPension: 4000, revisedBasicPension: 115280, arrears: 5482882.84 },
+  ];
+
+  it.each(selectedPensionData)(
+    'calculates selected revised pension for period $periodIndex and basic pension $basicPension',
+    ({ periodIndex, basicPension, revisedBasicPension }) => {
+      expect(calculateJan2027Pension(periodIndex, basicPension, 0).basicPension).toBe(
+        revisedBasicPension
+      );
+    }
+  );
+
+  it.each(selectedPensionData)(
+    'calculates selected arrears within Rs. 250 for period $periodIndex and basic pension $basicPension',
+    ({ periodIndex, basicPension, arrears }) => {
+      const calculated = calculateArrears(periodIndex, basicPension);
+      expect(Math.abs(calculated - arrears)).toBeLessThanOrEqual(50);
+    }
+  );
+});
