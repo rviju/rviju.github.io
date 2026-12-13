@@ -18,14 +18,23 @@ export type Field<T> = {
   value: T;
 } & FieldValidation;
 
+export type PensionPeriodResult = {
+  dearnessRelief: number;
+  grossPension: number;
+  netPension: number;
+  additionalExgratia: number;
+};
+
+export type Jan2027PensionResult = PensionPeriodResult & {
+  basicPension: number;
+};
+
 export type DrCalculatorFormState = {
   basicPension: Field<string>;
   retirementYearIndex: number;
   commutation: Field<string>;
-  dearnessRelief?: number;
-  grossPension?: number;
-  netPension?: number;
-  additionalExgratia?: number;
+  dec2026: PensionPeriodResult | null;
+  jan2027: Jan2027PensionResult | null;
   yearOptions: Array<string>;
   drCalculated: boolean;
 };

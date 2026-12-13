@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { calculateDr } from './dr-calculator';
+import { calculateDrDec2026, calculateJan2027Pension } from './dr-calculator';
 import {
   BasicPensionChangedAction,
   CommutationChangedAction,
@@ -68,10 +68,8 @@ const initial_state: DrCalculatorFormState = {
   basicPension: { value: '', isValid: false, error: '' },
   retirementYearIndex: 1,
   commutation: { value: '0', isValid: false, error: '' },
-  dearnessRelief: 0,
-  grossPension: 0,
-  netPension: 0,
-  additionalExgratia: 0,
+  dec2026: null,
+  jan2027: null,
   yearOptions: clericalYearOption,
   drCalculated: false,
 };
@@ -105,29 +103,41 @@ export const useDrReducer = () => useReducer(DrCalculatorFormReducer, initial_st
 function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
   if (state.basicPension.isValid && state.commutation.isValid) {
     const basicPension = parseInt(state.basicPension.value, 10);
-    const currentDr = calculateDr(
+    const dec2026Dr = calculateDrDec2026(
       state.retirementYearIndex,
       parseInt(state.basicPension.value, 10)
     );
 
-    const grossPension = parseFloat(currentDr.dr) + basicPension + currentDr.exGratia;
+    const grossPension = parseFloat(dec2026Dr.dr) + basicPension + dec2026Dr.exGratia;
     const netPension = grossPension - parseFloat(state.commutation.value);
-    const additionalExgratia = currentDr.additionalExgratia;
+    const additionalExgratia = dec2026Dr.additionalExgratia;
+    const jan2027Pension = calculateJan2027Pension(
+      state.retirementYearIndex,
+      basicPension,
+      parseInt(state.commutation.value, 10)
+    );
     return {
       ...state,
       drCalculated: true,
-      dearnessRelief: currentDr.dr,
-      grossPension,
-      netPension,
-      additionalExgratia,
+      dec2026: {
+        dearnessRelief: parseFloat(dec2026Dr.dr),
+        grossPension,
+        netPension,
+        additionalExgratia,
+      },
+      jan2027: {
+        basicPension: jan2027Pension.basicPension,
+        dearnessRelief: jan2027Pension.dr,
+        grossPension: jan2027Pension.grossPension,
+        netPension: jan2027Pension.netPension,
+        additionalExgratia: 0,
+      },
     };
   }
   return {
     ...state,
     drCalculated: false,
-    dearnessRelief: null,
-    grossPension: null,
-    netPension: null,
-    additionalExgratia: null,
+    dec2026: null,
+    jan2027: null,
   };
 }

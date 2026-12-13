@@ -26,11 +26,11 @@ class DrTableRow implements DrTableRowType {
 }
 
 export const AverageIndex = {
-  current: 9917.0,
+  onDec2026: 9917.0,
   onOct2022: 8456.0,
 };
 
-const currentTruthTable: Array<DrTableRow> = [
+const truthTableDec2026: Array<DrTableRow> = [
   new DrTableRow(1, 1250, 600, 0.67, 800),
   new DrTableRow(1, 2000, 600, 0.67, 450),
   new DrTableRow(1, 2130, 600, 0.67, 0),
@@ -69,6 +69,7 @@ const truthTableOct2022: Array<DrTableRow> = [
 ];
 
 const exGratiaFactorMar2024 = [0.17, 0.15, 0.12, 0.07, 0.05, 0.03, 0.02];
+const pensionRevisionFactorJan2027 = [28.82, 13.66, 8.43, 5.62, 4.1, 2.33, 1.43, 1];
 
 function calculateDrPercentage(drInfo: DrTableRow, avgIndex: number) {
   const avg = Big(avgIndex);
@@ -79,7 +80,11 @@ function calculateDrPercentage(drInfo: DrTableRow, avgIndex: number) {
   return result;
 }
 
-function calculateDrImpl(filteredRecords: DrTableRow[], basicPension: number, avgIndex: number) {
+function calculateDrDec2026Impl(
+  filteredRecords: DrTableRow[],
+  basicPension: number,
+  avgIndex: number
+) {
   const numberOfRecords = filteredRecords.length;
   if (numberOfRecords === 1) {
     const pension = Big(basicPension);
@@ -134,10 +139,10 @@ function calculateDrOct2022Impl(
   }
 }
 
-function calculateCurrentDr(dateIndex: number, basicPension: number) {
-  const avgIndex = AverageIndex.current;
-  const filteredRecords = currentTruthTable.filter((val) => val.dateIndex === dateIndex);
-  return calculateDrImpl(filteredRecords, basicPension, avgIndex);
+function calculateDec2026Dr(dateIndex: number, basicPension: number) {
+  const avgIndex = AverageIndex.onDec2026;
+  const filteredRecords = truthTableDec2026.filter((val) => val.dateIndex === dateIndex);
+  return calculateDrDec2026Impl(filteredRecords, basicPension, avgIndex);
 }
 
 function calculateOct2022Dr(dateIndex: number, basicPension: number) {
@@ -146,9 +151,9 @@ function calculateOct2022Dr(dateIndex: number, basicPension: number) {
   return calculateDrOct2022Impl(filteredRecords, basicPension, avgIndex);
 }
 
-export function calculateDr(dateIndex: number, basicPension: number) {
+export function calculateDrDec2026(dateIndex: number, basicPension: number) {
   if (dateIndex <= 7) {
-    const currentDr = calculateCurrentDr(dateIndex, basicPension);
+    const dec2026Dr = calculateDec2026Dr(dateIndex, basicPension);
     const oct2022Dr = calculateOct2022Dr(dateIndex, basicPension);
     const exGratiaFactorMar2024BasedOnDateIndex = exGratiaFactorMar2024[dateIndex - 1];
     const exGratiaIncreasePerMonth =
@@ -157,8 +162,8 @@ export function calculateDr(dateIndex: number, basicPension: number) {
           100
       ) * 100;
     return {
-      dr: currentDr.dr.toFixed(2, Big.roundDown),
-      exGratia: currentDr.exGratia + exGratiaIncreasePerMonth,
+      dr: dec2026Dr.dr.toFixed(2, Big.roundDown),
+      exGratia: dec2026Dr.exGratia + exGratiaIncreasePerMonth,
       additionalExgratia: exGratiaIncreasePerMonth,
     };
   } else {
@@ -168,4 +173,27 @@ export function calculateDr(dateIndex: number, basicPension: number) {
       additionalExgratia: 0,
     };
   }
+}
+
+export function calculateJan2027Pension(
+  dateIndex: number,
+  basicPension: number,
+  commutation: number
+) {
+  const revisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
+  if (revisionFactor === undefined) {
+    throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
+  }
+
+  const revisedBasicPension = Big(basicPension).mul(revisionFactor);
+  const dr = revisedBasicPension.mul(0.2783).toFixed(2, Big.roundDown);
+  const grossPension = revisedBasicPension.plus(dr);
+  const netPension = grossPension.minus(commutation);
+
+  return {
+    basicPension: Number(revisedBasicPension.toFixed(2, Big.round)),
+    dr: Number(dr),
+    grossPension: Number(grossPension.toFixed(2, Big.round)),
+    netPension: Number(netPension.toFixed(2, Big.round)),
+  };
 }

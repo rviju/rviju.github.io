@@ -28,12 +28,12 @@ function DrCalculator() {
       <div className="">
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
           <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
-            Dearness Relief Calculator - Updated for Aug 2026
+            Dearness Relief Calculator - Dec 2026 and Jan 2027 Projection
           </h1>
           {!showResult && !showForm && (
             <p className="text-lg leading-7 text-gray-500 dark:text-gray-400">
-              Calculate your deareness relief with effect from Aug 2026, your gross pension, net
-              pension and increase in DR per month
+              Compare your pension through Dec 2026 with the projected pension effective Jan 2027,
+              including dearness relief, gross pension and net pension.
             </p>
           )}
         </div>
@@ -57,15 +57,13 @@ function DrCalculator() {
               <CommutationsFrame value={formState.commutation} dispatch={dispatch} />
             </FullPageForm>
           )}
-          {showResult && formState.drCalculated && (
+          {showResult && formState.drCalculated && formState.dec2026 && formState.jan2027 && (
             <Result
-              basicPension={parseFloat(formState.basicPension.value)}
+              basicPension={formState.basicPension.value}
               retirementYear={formState.yearOptions[formState.retirementYearIndex - 1]}
               commutation={parseFloat(formState.commutation.value)}
-              currentDr={formState.dearnessRelief}
-              grossPension={formState.grossPension}
-              netPension={formState.netPension}
-              additionalExgratia={formState.additionalExgratia}
+              dec2026={formState.dec2026}
+              jan2027={formState.jan2027}
               locale="EN-IN"
             />
           )}
