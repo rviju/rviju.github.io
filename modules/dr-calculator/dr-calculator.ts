@@ -78,7 +78,7 @@ const weightedAverageOldDrFactor = [
   2.798426,
   2.126521,
   1.016681,
-  0.377077,
+  0.50757,
   0,
 ];
 
@@ -224,12 +224,13 @@ export function calculateArrears(dateIndex: number, basicPension: number) {
   const basic = Big(basicPension);
   const revisedBasicMar2019 = basic.mul(mar2019RevisionFactor);
   const revisedBasicNov2022 = basic.mul(jan2027RevisionFactor);
+  const mar2019ArrearsMonths = dateIndex <= 6 ? 44 : 0;
   const drArrears = revisedBasicMar2019
     .mul(0.228789)
-    .mul(44)
+    .mul(mar2019ArrearsMonths)
     .plus(revisedBasicNov2022.mul(0.177266).mul(50));
   const pensionPayable = revisedBasicMar2019
-    .mul(44)
+    .mul(mar2019ArrearsMonths)
     .plus(revisedBasicNov2022.mul(50))
     .plus(drArrears);
 

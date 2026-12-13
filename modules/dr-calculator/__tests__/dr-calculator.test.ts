@@ -398,7 +398,11 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
   });
 
   it('uses the Mar 2019 and Nov 2022 revision factors and subtracts amounts drawn', () => {
-    expect(calculateArrears(7, 1000)).toBe(69387.39);
+    expect(calculateArrears(7, 1000)).toBe(8796.02);
+  });
+
+  it('matches the 11th-BPS drawn amounts for a basic pension of 35000', () => {
+    expect(calculateArrears(7, 35000)).toBe(257860.67);
   });
 
   it('uses the specified drawn-pension assumption for 12th BPS retirees', () => {
