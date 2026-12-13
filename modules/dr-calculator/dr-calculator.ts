@@ -1,5 +1,5 @@
 import Big from 'big.js';
-import { DrTableRowType } from './types';
+import { DrTableRowType, PensionPeriodResult } from './types';
 
 class DrTableRow implements DrTableRowType {
   public dateIndex: number;
@@ -25,7 +25,7 @@ class DrTableRow implements DrTableRowType {
   }
 }
 
-export const AverageIndex = {
+const AverageIndex = {
   onDec2026: 9917.0,
   onOct2022: 8456.0,
 };
@@ -162,35 +162,50 @@ function calculateOct2022Dr(dateIndex: number, basicPension: number) {
   return calculateDrOct2022Impl(filteredRecords, basicPension, avgIndex);
 }
 
-export function calculateDrDec2026(dateIndex: number, basicPension: number) {
+function calculateDec2026Pension(
+  dateIndex: number,
+  basicPension: number,
+  commutation: number
+): PensionPeriodResult {
+  let dr: string;
+  let exGratia: number;
+  let additionalExgratia: number;
+
   if (dateIndex <= 7) {
     const dec2026Dr = calculateDec2026Dr(dateIndex, basicPension);
     const oct2022Dr = calculateOct2022Dr(dateIndex, basicPension);
     const exGratiaFactorMar2024BasedOnDateIndex = exGratiaFactorMar2024[dateIndex - 1];
-    const exGratiaIncreasePerMonth =
+    dr = dec2026Dr.dr.toFixed(2, Big.roundDown);
+    exGratia = dec2026Dr.exGratia;
+    additionalExgratia =
       Math.round(
         Big(basicPension).plus(oct2022Dr.dr).mul(exGratiaFactorMar2024BasedOnDateIndex).toNumber() /
           100
       ) * 100;
-    return {
-      dr: dec2026Dr.dr.toFixed(2, Big.roundDown),
-      exGratia: dec2026Dr.exGratia,
-      additionalExgratia: exGratiaIncreasePerMonth,
-    };
   } else {
-    return {
-      dr: Big(basicPension).mul(0.2783).toFixed(2, Big.roundDown),
-      exGratia: 0,
-      additionalExgratia: 0,
-    };
+    dr = Big(basicPension).mul(0.2783).toFixed(2, Big.roundDown);
+    exGratia = 0;
+    additionalExgratia = 0;
   }
+
+  const dearnessRelief = parseFloat(dr);
+  const grossPension = dearnessRelief + basicPension + exGratia + additionalExgratia;
+
+  return {
+    basicPension,
+    dearnessRelief,
+    exGratia,
+    grossPension,
+    netPension: grossPension - commutation,
+    additionalExgratia,
+  };
 }
 
-export function calculateJan2027Pension(
+function calculateJan2027Pension(
   dateIndex: number,
   basicPension: number,
   commutation: number
-) {
+): PensionPeriodResult {
   const revisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
   if (revisionFactor === undefined) {
     throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
@@ -203,45 +218,12 @@ export function calculateJan2027Pension(
 
   return {
     basicPension: Number(revisedBasicPension.toFixed(2, Big.round)),
-    dr: Number(dr),
+    dearnessRelief: Number(dr),
+    exGratia: 0,
     grossPension: Number(grossPension.toFixed(2, Big.round)),
     netPension: Number(netPension.toFixed(2, Big.round)),
+    additionalExgratia: 0,
   };
-}
-
-export function calculateArrears(dateIndex: number, basicPension: number) {
-  const mar2019RevisionFactor = pensionRevisionFactorMar2019[dateIndex - 1];
-  const jan2027RevisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
-  const oldDrFactor = weightedAverageOldDrFactor[dateIndex - 1];
-  if (
-    mar2019RevisionFactor === undefined ||
-    jan2027RevisionFactor === undefined ||
-    oldDrFactor === undefined
-  ) {
-    throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
-  }
-
-  const basic = Big(basicPension);
-  const revisedBasicMar2019 = basic.mul(mar2019RevisionFactor);
-  const revisedBasicNov2022 = basic.mul(jan2027RevisionFactor);
-  const mar2019ArrearsMonths = dateIndex <= 6 ? 44 : 0;
-  const drArrears = revisedBasicMar2019
-    .mul(0.228789)
-    .mul(mar2019ArrearsMonths)
-    .plus(revisedBasicNov2022.mul(0.177266).mul(50));
-  const pensionPayable = revisedBasicMar2019
-    .mul(mar2019ArrearsMonths)
-    .plus(revisedBasicNov2022.mul(50))
-    .plus(drArrears);
-
-  const basicPensionDrawnMonths = dateIndex <= 6 ? 94 : dateIndex === 7 ? 50 : 0;
-  const basicPensionDrawn = basic.mul(basicPensionDrawnMonths);
-  const drDrawn = basicPensionDrawn.mul(oldDrFactor);
-  const { exGratia, additionalExgratia } = calculateDrDec2026(dateIndex, basicPension);
-  const exGratiaDrawn = Big(additionalExgratia).mul(50).plus(Big(exGratia).mul(39));
-  const pensionPaid = basicPensionDrawn.plus(drDrawn).plus(exGratiaDrawn);
-
-  return Number(pensionPayable.minus(pensionPaid).toFixed(2, Big.round));
 }
 
 const mar2019Month = 2019 * 12 + 2;
@@ -259,6 +241,16 @@ function calculateArrearsForRange(
   startMonth: number,
   endMonth: number
 ) {
+  if (
+    !Number.isInteger(startMonth) ||
+    !Number.isInteger(endMonth) ||
+    startMonth < mar2019Month ||
+    endMonth > dec2026Month ||
+    startMonth > endMonth
+  ) {
+    throw new RangeError(`Unsupported arrears range: ${startMonth} - ${endMonth}`);
+  }
+
   const mar2019RevisionFactor = pensionRevisionFactorMar2019[dateIndex - 1];
   const jan2027RevisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
   const oldDrFactor = weightedAverageOldDrFactor[dateIndex - 1];
@@ -268,6 +260,9 @@ function calculateArrearsForRange(
     oldDrFactor === undefined
   ) {
     throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
+  }
+  if (dateIndex === 8) {
+    return Big(0);
   }
 
   const pension = Big(basicPension);
@@ -293,7 +288,7 @@ function calculateArrearsForRange(
       : 0;
   const basicPensionDrawn = pension.mul(drawnMonths);
   const drDrawn = basicPensionDrawn.mul(oldDrFactor);
-  const { exGratia, additionalExgratia } = calculateDrDec2026(dateIndex, basicPension);
+  const { exGratia, additionalExgratia } = calculateDec2026Pension(dateIndex, basicPension, 0);
   const additionalExgratiaMonths = nov2022Months;
   const exGratiaMonths = monthsWithinRange(startMonth, endMonth, oct2023Month, dec2026Month);
   const exGratiaDrawn = Big(additionalExgratia)
@@ -303,7 +298,12 @@ function calculateArrearsForRange(
   return pensionPayable.minus(basicPensionDrawn).minus(drDrawn).minus(exGratiaDrawn);
 }
 
-export function calculateArrearsWithFamilyPension(
+function calculateArrears(dateIndex: number, basicPension: number) {
+  const arrears = calculateArrearsForRange(dateIndex, basicPension, mar2019Month, dec2026Month);
+  return Number(arrears.toFixed(2, Big.round));
+}
+
+function calculateArrearsWithFamilyPension(
   dateIndex: number,
   basicPension: number,
   familyPension: number,
@@ -337,3 +337,10 @@ export function calculateArrearsWithFamilyPension(
     afterFamilyPension: Number((roundedTotal - roundedBefore).toFixed(2)),
   };
 }
+
+export {
+  calculateArrears,
+  calculateArrearsWithFamilyPension,
+  calculateDec2026Pension,
+  calculateJan2027Pension,
+};

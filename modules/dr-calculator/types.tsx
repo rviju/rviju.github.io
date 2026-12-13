@@ -19,6 +19,7 @@ export type Field<T> = {
 } & FieldValidation;
 
 export type PensionPeriodResult = {
+  basicPension: number;
   dearnessRelief: number;
   exGratia: number;
   grossPension: number;
@@ -27,7 +28,6 @@ export type PensionPeriodResult = {
 };
 
 export type Jan2027PensionResult = PensionPeriodResult & {
-  basicPension: number;
   arrears: number;
 };
 

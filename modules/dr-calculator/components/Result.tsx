@@ -26,7 +26,6 @@ function formatMonth(value: string) {
 }
 
 function Result({
-  pensionAmount,
   pensionLabel,
   dec2026,
   jan2027,
@@ -37,7 +36,6 @@ function Result({
   transitionDate,
   locale,
 }: {
-  pensionAmount: string;
   pensionLabel: string;
   dec2026: PensionPeriodResult;
   jan2027: Jan2027PensionResult;
@@ -57,7 +55,7 @@ function Result({
             Retirement period: {retirementYear}
           </p>
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
-            <AmountRow label={pensionLabel} value={Number(pensionAmount)} locale={locale} />
+            <AmountRow label={pensionLabel} value={dec2026.basicPension} locale={locale} />
             <AmountRow label="Dearness Relief" value={dec2026.dearnessRelief} locale={locale} />
             <AmountRow label="Ex-gratia" value={dec2026.exGratia} locale={locale} />
             <AmountRow

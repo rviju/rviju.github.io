@@ -1,12 +1,16 @@
 import {
   calculateArrears,
   calculateArrearsWithFamilyPension,
-  calculateDrDec2026,
+  calculateDec2026Pension,
   calculateJan2027Pension,
 } from '../dr-calculator';
 
 const calculateDrForDec2026 = (periodIndex, basicPension) =>
-  calculateDrDec2026(periodIndex, basicPension);
+  (({ dearnessRelief, exGratia, additionalExgratia }) => ({
+    dr: dearnessRelief.toFixed(2),
+    exGratia,
+    additionalExgratia,
+  }))(calculateDec2026Pension(periodIndex, basicPension, 0));
 
 describe('DR Calculator for retirement period before 01-Jul-1993', () => {
   const retirementPeriodIndex = 1;
@@ -357,6 +361,21 @@ describe('DR Calculator for retirement period On or After 01-Nov-2022', () => {
 });
 
 describe('DR Calculator projection for Jan 2027', () => {
+  it('returns the same pension result shape for both periods', () => {
+    const december = calculateDec2026Pension(1, 1200, 500);
+    const january = calculateJan2027Pension(1, 1200, 500);
+
+    expect(Object.keys(december).sort()).toEqual(Object.keys(january).sort());
+    expect(december).toEqual({
+      basicPension: 1200,
+      dearnessRelief: 18725.16,
+      exGratia: 800,
+      grossPension: 23625.16,
+      netPension: 23125.16,
+      additionalExgratia: 2900,
+    });
+  });
+
   it('uses the supplied basic-pension multiplier for each retirement period', () => {
     const expectedRevisedBasicPensions = [28820, 13660, 8430, 5620, 4100, 2330, 1430, 1000];
 
@@ -368,27 +387,33 @@ describe('DR Calculator projection for Jan 2027', () => {
   it('applies the retirement-period factor, 27.83% DR, and commutation deduction', () => {
     expect(calculateJan2027Pension(1, 1200, 500)).toEqual({
       basicPension: 34584,
-      dr: 9624.72,
+      dearnessRelief: 9624.72,
+      exGratia: 0,
       grossPension: 44208.72,
       netPension: 43708.72,
+      additionalExgratia: 0,
     });
   });
 
   it('rounds revised basic pension to the nearest rupee before calculating DR', () => {
     expect(calculateJan2027Pension(1, 1000.02, 0)).toEqual({
       basicPension: 28821,
-      dr: 8020.88,
+      dearnessRelief: 8020.88,
+      exGratia: 0,
       grossPension: 36841.88,
       netPension: 36841.88,
+      additionalExgratia: 0,
     });
   });
 
   it('uses the 1.00 factor for retirement on or after 01-Nov-2022', () => {
     expect(calculateJan2027Pension(8, 20000, 2500)).toEqual({
       basicPension: 20000,
-      dr: 5566,
+      dearnessRelief: 5566,
+      exGratia: 0,
       grossPension: 25566,
       netPension: 23066,
+      additionalExgratia: 0,
     });
   });
 
@@ -410,8 +435,15 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
     expect(calculateArrears(7, 35000)).toBe(257860.67);
   });
 
-  it('uses the specified drawn-pension assumption for 12th BPS retirees', () => {
-    expect(calculateArrears(8, 1000)).toBe(58863.3);
+  it('returns nil arrears for 12th BPS retirees', () => {
+    expect(calculateArrears(8, 1000)).toBe(0);
+  });
+
+  it('returns nil arrears for 12th BPS retirees with family pension', () => {
+    expect(calculateArrearsWithFamilyPension(8, 1000, 750, '2020-04')).toEqual({
+      beforeFamilyPension: 0,
+      afterFamilyPension: 0,
+    });
   });
 
   it('rejects unsupported retirement-period indices', () => {

@@ -84,11 +84,6 @@ function DrCalculator() {
                   ? `Family pension from ${formState.familyPensionDate.value}`
                   : 'Basic pension at the time of retirement'
               }
-              pensionAmount={
-                formState.familyPensionTransition.value === 'yes'
-                  ? formState.familyPension.value
-                  : formState.basicPension.value
-              }
               locale="EN-IN"
             />
           )}

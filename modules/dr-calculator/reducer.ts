@@ -2,7 +2,7 @@ import { useReducer } from 'react';
 import {
   calculateArrears,
   calculateArrearsWithFamilyPension,
-  calculateDrDec2026,
+  calculateDec2026Pension,
   calculateJan2027Pension,
 } from './dr-calculator';
 import {
@@ -175,15 +175,11 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
       10
     );
     const commutation = hasFamilyPension ? 0 : parseInt(state.commutation.value, 10);
-    const dec2026Dr = calculateDrDec2026(state.retirementYearIndex, calculationPension);
-
-    const grossPension =
-      parseFloat(dec2026Dr.dr) +
-      calculationPension +
-      dec2026Dr.exGratia +
-      dec2026Dr.additionalExgratia;
-    const netPension = grossPension - commutation;
-    const additionalExgratia = dec2026Dr.additionalExgratia;
+    const dec2026Pension = calculateDec2026Pension(
+      state.retirementYearIndex,
+      calculationPension,
+      commutation
+    );
     const jan2027Pension = calculateJan2027Pension(
       state.retirementYearIndex,
       calculationPension,
@@ -203,20 +199,9 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
     return {
       ...state,
       drCalculated: true,
-      dec2026: {
-        dearnessRelief: parseFloat(dec2026Dr.dr),
-        exGratia: dec2026Dr.exGratia,
-        grossPension,
-        netPension,
-        additionalExgratia,
-      },
+      dec2026: dec2026Pension,
       jan2027: {
-        basicPension: jan2027Pension.basicPension,
-        dearnessRelief: jan2027Pension.dr,
-        exGratia: 0,
-        grossPension: jan2027Pension.grossPension,
-        netPension: jan2027Pension.netPension,
-        additionalExgratia: 0,
+        ...jan2027Pension,
         arrears,
       },
       arrearsBreakdown,
