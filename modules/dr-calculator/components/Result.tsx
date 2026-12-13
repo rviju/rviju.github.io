@@ -133,9 +133,8 @@ function Result({
           assumptions and prepared on a best-efforts basis for information purposes only. The actual
           amount may vary based on IBA/bank guidelines and circulars. For retirees before November
           2002, the arrears amount may differ because, for convenience, 100% DR neutralization is
-          applied from 1 November 2022 instead of 1 October 2023 when calculating DR already paid.
-          In case of any difference or discrepancy, users should follow the official bank circulars
-          and calculations.
+          applied when calculating DR already paid. In case of any difference or discrepancy, users
+          should follow the official bank circulars and calculations.
         </p>
       </section>
     </div>
