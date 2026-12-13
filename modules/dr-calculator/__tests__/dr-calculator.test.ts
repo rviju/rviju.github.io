@@ -369,6 +369,15 @@ describe('DR Calculator projection for Jan 2027', () => {
     });
   });
 
+  it('rounds revised basic pension to the nearest rupee before calculating DR', () => {
+    expect(calculateJan2027Pension(1, 1000.02, 0)).toEqual({
+      basicPension: 28821,
+      dr: 8020.88,
+      grossPension: 36841.88,
+      netPension: 36841.88,
+    });
+  });
+
   it('uses the 1.00 factor for retirement on or after 01-Nov-2022', () => {
     expect(calculateJan2027Pension(8, 20000, 2500)).toEqual({
       basicPension: 20000,

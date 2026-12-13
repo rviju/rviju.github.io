@@ -196,7 +196,7 @@ export function calculateJan2027Pension(
     throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
   }
 
-  const revisedBasicPension = Big(basicPension).mul(revisionFactor);
+  const revisedBasicPension = Big(Big(basicPension).mul(revisionFactor).toFixed(0, Big.round));
   const dr = revisedBasicPension.mul(0.2783).toFixed(2, Big.roundDown);
   const grossPension = revisedBasicPension.plus(dr);
   const netPension = grossPension.minus(commutation);
