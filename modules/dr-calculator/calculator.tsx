@@ -11,6 +11,10 @@ import { Result } from './components/Result';
 import { RetirementYearFrame } from './components/RetirementYearFrame';
 import { createResetAction, useDrReducer } from './reducer';
 
+const pensionAppDescription =
+  appsData.find((app) => app.href === '/apps/dr-calculator')?.description ??
+  'Pension revision calculator and dearness relief estimation tool.';
+
 function DrCalculator() {
   const [showForm, setShowForm] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -26,15 +30,15 @@ function DrCalculator() {
     <>
       <PageSEO
         title={`Pension Revision Calculator - ${siteMetadata.author}`}
-        description={appsData[1].description}
+        description={pensionAppDescription}
       />
       <div className="">
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
-          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
+          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
             Pension Revision Calculator
           </h1>
           {!showResult && !showForm && (
-            <p className="text-lg leading-7 text-gray-500 dark:text-gray-400">
+            <p className="text-lg leading-7 text-gray-500">
               Compare your pension through Dec 2026 with the projected pension effective Jan 2027,
               including dearness relief, gross pension and net pension.
             </p>
@@ -49,7 +53,8 @@ function DrCalculator() {
                 setShowResult(false);
                 dispatch(createResetAction());
               }}
-              className="text-black bg-white dark:bg-gray-900 dark:text-white text-4xl"
+              stepCount={4}
+              className="text-black bg-white"
             >
               <PensionTypeFrame value={formState.pensionType} dispatch={dispatch} />
               {formState.pensionType.value === 'family' && (

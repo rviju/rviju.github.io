@@ -30,6 +30,7 @@ function IncomeFrame({ value, dispatch }: IncomeFrameProps) {
           applicable
         </Hint>
         <RupeeField
+          label="Annual income from all sources (rupees)"
           value={value.value}
           onChange={(value) => dispatch(createIncomeChangedAction(value))}
         />

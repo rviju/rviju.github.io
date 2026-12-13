@@ -10,7 +10,7 @@ function formatCurrency(value: number, locale: string) {
 function AmountRow({ label, value, locale }: { label: string; value: number; locale: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3">
-      <dt className="min-w-0 flex-1 text-gray-600 dark:text-gray-300">{label}</dt>
+      <dt className="min-w-0 flex-1 text-gray-600">{label}</dt>
       <dd className="shrink-0 text-right font-semibold">{formatCurrency(value, locale)}</dd>
     </div>
   );
@@ -51,12 +51,10 @@ function Result({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="min-w-0 rounded-lg border border-gray-300 p-4 dark:border-gray-600">
+        <section className="min-w-0 rounded-lg border border-gray-300 p-4">
           <h2 className="mb-1 text-lg font-semibold">Pension through Dec 2026</h2>
-          <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
-            Retirement period: {retirementYear}
-          </p>
-          <dl className="divide-y divide-gray-200 dark:divide-gray-700">
+          <p className="mb-2 text-sm text-gray-600">Retirement period: {retirementYear}</p>
+          <dl className="divide-y divide-gray-200">
             <AmountRow label={pensionLabel} value={dec2026.basicPension} locale={locale} />
             <AmountRow label="Dearness Relief" value={dec2026.dearnessRelief} locale={locale} />
             <AmountRow label="Ex-gratia" value={dec2026.exGratia} locale={locale} />
@@ -70,12 +68,12 @@ function Result({
           </dl>
         </section>
 
-        <section className="min-w-0 rounded-lg border border-gray-300 p-4 dark:border-gray-600">
+        <section className="min-w-0 rounded-lg border border-gray-300 p-4">
           <h2 className="mb-1 text-lg font-semibold">Projected pension (Jan 2027)</h2>
-          <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
+          <p className="mb-2 text-sm text-gray-600">
             Commuted portion: {formatCurrency(commutation, locale)}
           </p>
-          <dl className="divide-y divide-gray-200 dark:divide-gray-700">
+          <dl className="divide-y divide-gray-200">
             <AmountRow
               label={
                 isFamilyPension
@@ -98,14 +96,14 @@ function Result({
         </section>
       </div>
       <section
-        className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900"
+        className="rounded-lg border border-primary-300 bg-primary-50 p-4"
         aria-label="Provisional pension arrears"
       >
-        <h2 className="text-sm font-medium text-gray-700 dark:text-gray-200">
+        <h2 className="text-sm font-medium text-gray-700">
           Provisional pension arrears through Dec 2026
         </h2>
         {arrearsBreakdown && (
-          <dl className="mt-2 divide-y divide-blue-200 dark:divide-blue-800">
+          <dl className="mt-2 divide-y divide-primary-200">
             <AmountRow
               label={`Basic pension arrears (March 2019 – ${formatMonth(
                 transitionDatePrev(transitionDate)
@@ -120,15 +118,15 @@ function Result({
             />
           </dl>
         )}
-        <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+        <p className="mt-1 text-2xl font-bold text-gray-900">
           {arrearsBreakdown && <span className="mr-2 text-sm font-medium">Total:</span>}
           {formatCurrency(arrears, locale)}
         </p>
-        <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+        <p className="mt-3 text-sm text-gray-600">
           This is a provisional figure calculated up to December 2026 based on the Supreme Court
           judgment.
         </p>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+        <p className="mt-2 text-sm text-gray-600">
           Disclaimer: Arrear calculation for the entire arrears period is based on certain
           assumptions and prepared on a best-efforts basis for information purposes only. The actual
           amount may vary based on IBA/bank guidelines and circulars. For retirees before November

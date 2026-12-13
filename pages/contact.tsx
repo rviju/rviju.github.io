@@ -11,12 +11,12 @@ export default function Contact() {
       />
       <article className="pt-6 pb-8">
         <div className="space-y-2 pb-8 md:space-y-5">
-          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
+          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
             Contact
           </h1>
         </div>
 
-        <div className="prose max-w-none dark:prose-dark">
+        <div className="prose max-w-none">
           <p>
             Thank you for visiting <strong>bankonviju.in</strong>.
           </p>
@@ -44,7 +44,7 @@ export default function Contact() {
           <p>
             <Link
               href="https://x.com/Vijay13085315"
-              className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
+              className="text-primary-500 hover:text-primary-600"
             >
               Visit my X profile – Vijayaraghavan R
             </Link>
@@ -60,10 +60,7 @@ export default function Contact() {
             <br />
             <em>Retired IOBian</em>
             <br />
-            <Link
-              href="https://bankonviju.in/"
-              className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-            >
+            <Link href="https://bankonviju.in/" className="text-primary-500 hover:text-primary-600">
               https://bankonviju.in/
             </Link>
           </p>

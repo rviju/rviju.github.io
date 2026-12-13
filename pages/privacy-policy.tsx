@@ -2,8 +2,7 @@ import Link from '@/components/Link';
 import { PageSEO } from '@/components/SEO';
 import siteMetadata from '@/data/siteMetadata';
 
-const externalLinkClass =
-  'text-primary-500 hover:text-primary-600 dark:hover:text-primary-400 break-all';
+const externalLinkClass = 'text-primary-500 hover:text-primary-600 break-all';
 
 export default function PrivacyPolicy() {
   return (
@@ -14,7 +13,7 @@ export default function PrivacyPolicy() {
       />
       <article className="pt-6 pb-8">
         <div className="space-y-2 pb-8 md:space-y-5">
-          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
+          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
             Privacy Policy
           </h1>
           <p>
@@ -24,7 +23,7 @@ export default function PrivacyPolicy() {
           </p>
         </div>
 
-        <div className="prose max-w-none dark:prose-dark">
+        <div className="prose max-w-none">
           <p>
             Welcome to bankonviju.in. Your privacy is important to us. This Privacy Policy explains
             how information may be collected, used and processed when you visit or use this website.

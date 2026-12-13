@@ -7,6 +7,10 @@ import { AgeFrame, DeductionsFrame, IncomeFrame, Result } from './components';
 import { createResetAction, useItRegimeReducer } from './reducer';
 import { yearType } from './types';
 
+const itRegimeDescription =
+  appsData.find((app) => app.href.includes('it-regime'))?.description ??
+  'Compare the Old and New Income Tax Regimes using your income, deductions and age group.';
+
 function ItCalculator({ year, fy }: { year: yearType; fy: string }) {
   const [showForm, setShowForm] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -21,15 +25,15 @@ function ItCalculator({ year, fy }: { year: yearType; fy: string }) {
     <>
       <PageSEO
         title={`Compare IT Regime for FY ${fy} - ${siteMetadata.author}`}
-        description={appsData[0].description}
+        description={itRegimeDescription}
       />
       <div className="">
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
-          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
+          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
             Compare Old and New IT Regime for {fy}
           </h1>
           {!showResult && !showForm && (
-            <p className="text-lg leading-7 text-gray-500 dark:text-gray-400">
+            <p className="text-lg leading-7 text-gray-500">
               You can compare and pick which IT (new or old) regime will help save you tax outgo
               using this simple app. Key in your total income, annual deductions and your age group
               to find out if you can save tax with new IT regime or the old IT regime.
@@ -45,7 +49,7 @@ function ItCalculator({ year, fy }: { year: yearType; fy: string }) {
                 setShowResult(false);
                 dispatch(createResetAction());
               }}
-              className="text-black bg-white dark:bg-gray-900 dark:text-white text-4xl"
+              className="text-black bg-white"
             >
               <IncomeFrame value={formState.income} dispatch={dispatch} />
               <DeductionsFrame value={formState.deductions} dispatch={dispatch} />

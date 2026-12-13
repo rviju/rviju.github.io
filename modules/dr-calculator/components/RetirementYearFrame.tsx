@@ -1,4 +1,5 @@
 import { Frame } from '@/components/full-page-forms/FullPageForm';
+import { Hint } from '@/components/Hint';
 import { Dispatch } from 'react';
 import { createRetirementYearChangedAction } from '../reducer';
 import { RetirementYearChangedAction } from '../types';
@@ -14,9 +15,9 @@ function RetirementYearFrame({ value, dispatch, options }: RetirementYearFramePr
     <Frame>
       <>
         <label className="text-3xl font-extrabold leading-9 tracking-tight">
-          Retirement Year?
+          Retirement period
           <select
-            className="w-full text-black mt-5"
+            className="mt-5 w-full text-base font-normal text-black sm:text-lg"
             value={value}
             onChange={(ev) =>
               dispatch(createRetirementYearChangedAction(parseInt(ev.target.value, 10)))
@@ -29,6 +30,10 @@ function RetirementYearFrame({ value, dispatch, options }: RetirementYearFramePr
             ))}
           </select>
         </label>
+        <Hint>
+          Select the period that includes your retirement date. The calculator uses this to apply
+          the relevant pension revision.
+        </Hint>
       </>
     </Frame>
   );

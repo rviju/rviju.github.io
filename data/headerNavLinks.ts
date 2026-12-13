@@ -1,7 +1,8 @@
 const headerNavLinks = [
   { href: '/', title: 'Home' },
-  { href: '/apps/it-regime', title: 'IT Regime Comparer' },
-  { href: '/apps/dr-calculator', title: 'Pension Revision Calculator' },
+  { href: '/knowledge-centre/pension', title: 'Pension Knowledge Centre' },
+  { href: '/knowledge-centre/personal-finance', title: 'Personal Finance Knowledge Centre' },
+  { href: '/apps', title: 'Apps' },
   { href: '/about', title: 'About' },
 ];
 

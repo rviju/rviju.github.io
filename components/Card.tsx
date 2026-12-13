@@ -2,55 +2,46 @@ import Image from './Image';
 import Link from './Link';
 
 const Card = ({ title, description, imgSrc, href }) => (
-  <div className="p-4 md:w-1/2 md" style={{ maxWidth: '544px' }}>
-    <div
-      className={`${
-        imgSrc && 'h-full'
-      }  overflow-hidden border-2 border-gray-200 rounded-md border-opacity-60 dark:border-gray-700`}
-    >
-      {imgSrc &&
-        (href ? (
-          <Link href={href} aria-label={`Link to ${title}`}>
-            <Image
-              alt={title}
-              src={imgSrc}
-              className="object-cover object-center lg:h-48 md:h-36"
-              width={544}
-              height={306}
-            />
-          </Link>
-        ) : (
-          <Image
-            alt={title}
-            src={imgSrc}
-            className="object-cover object-center lg:h-48 md:h-36"
-            width={544}
-            height={306}
-          />
-        ))}
-      <div className="p-6">
-        <h2 className="mb-3 text-2xl font-bold leading-8 tracking-tight">
-          {href ? (
-            <Link href={href} aria-label={`Link to ${title}`}>
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-        </h2>
-        <p className="mb-3 prose text-gray-500 max-w-none dark:text-gray-400">{description}</p>
-        {href && (
+  <article className="h-full overflow-hidden rounded-2xl border border-[#dce5df] bg-white shadow-sm transition hover:border-[#a9c5b1] hover:shadow-md">
+    {imgSrc && (
+      <Link href={href} aria-label={`Open ${title}`} className="block">
+        <Image
+          alt={title}
+          src={imgSrc}
+          className="h-48 w-full object-contain bg-[#f3f7f4] p-4"
+          width={544}
+          height={306}
+        />
+      </Link>
+    )}
+    <div className="flex h-full flex-col p-6">
+      <h2 className="mb-3 text-xl font-bold leading-7 tracking-tight text-[#263b30]">
+        {href ? (
           <Link
             href={href}
-            className="text-base font-medium leading-6 text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-            aria-label={`Link to ${title}`}
+            className="text-[#286b52] underline decoration-2 underline-offset-4 hover:text-[#1f573f]"
           >
-            Learn more &rarr;
+            {title}
           </Link>
+        ) : (
+          title
         )}
-      </div>
+      </h2>
+      <p className="mb-5 text-base leading-7 text-[#53635c]">{description}</p>
+      {href && (
+        <Link
+          href={href}
+          className="mt-auto inline-flex min-h-11 items-center self-start rounded-xl bg-[#286b52] px-5 py-3 text-sm font-bold text-white no-underline hover:bg-[#1f573f]"
+          aria-label={`Open ${title}`}
+        >
+          Open app{' '}
+          <span aria-hidden="true" className="ml-2">
+            →
+          </span>
+        </Link>
+      )}
     </div>
-  </div>
+  </article>
 );
 
 export default Card;

@@ -1,11 +1,4 @@
-import React, {
-  FunctionComponentElement,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import css from './FullPageForm.module.css';
 
 type Position = 'active' | 'prev' | 'next';
@@ -51,7 +44,7 @@ const FrameInternal: React.FC<FrameInternalProps> = ({
   }, [state]);
 
   return (
-    <li ref={frameRef} style={styles} className={`${css['frame']}`}>
+    <li ref={frameRef} data-state={state} style={styles} className={`${css['frame']}`}>
       {children}
       <div className={`${css['action-bar']}`}>
         {onPrevClicked ? (
@@ -60,7 +53,7 @@ const FrameInternal: React.FC<FrameInternalProps> = ({
             className={`${css['action-button']} primary-button`}
             onClick={onPrevClicked}
           >
-            Previous
+            Back
           </button>
         ) : (
           <span></span>
@@ -69,6 +62,7 @@ const FrameInternal: React.FC<FrameInternalProps> = ({
           <button
             type="button"
             className={`${css['action-button']} primary-button`}
+            data-next="true"
             onClick={onNextClicked}
           >
             Next
@@ -108,7 +102,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
     <button
       type="button"
       className={`${css['close-button']}`}
-      aria-label="Toggle Menu"
+      aria-label="Close calculator"
       onClick={() => onClose()}
     >
       <svg
@@ -130,10 +124,12 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 const FullPageForm: React.FC<{
   onClose: () => void;
   onSubmit: () => void;
-  children: FunctionComponentElement<{ canMoveNext: () => boolean }>[];
+  children: React.ReactNode;
+  stepCount?: number;
   className?: string;
-}> = ({ onClose, onSubmit, children, className }) => {
+}> = ({ onClose, onSubmit, children, stepCount, className }) => {
   const [index, setIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -142,7 +138,13 @@ const FullPageForm: React.FC<{
     };
   }, []);
 
-  const childrenCount = React.Children.count(children);
+  useEffect(() => {
+    containerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [index]);
+
+  const frames = React.Children.toArray(children).filter(React.isValidElement);
+  const childrenCount = frames.length;
+  const progressStepCount = Math.max(stepCount ?? childrenCount, childrenCount);
   const moveNext = useCallback(() => {
     if (index + 1 === childrenCount) {
       onSubmit();
@@ -156,14 +158,38 @@ const FullPageForm: React.FC<{
     });
   }, [childrenCount, index, onSubmit]);
   const movePrevious = useCallback(() => setIndex((index) => (index > 0 ? index - 1 : 0)), []);
+  const progress = progressStepCount > 0 ? ((index + 1) / progressStepCount) * 100 : 0;
 
   return (
-    <div className={`${css['full-page-form-container']} ${className}`}>
+    <div ref={containerRef} className={`${css['full-page-form-container']} ${className}`}>
       <div className={`${css['full-page-form']}`}>
         <div className={`${css['close-button-container']}`}>
           <CloseButton onClose={onClose} />
         </div>
+        <div className="px-5 pb-4 sm:px-8" role="group" aria-label="Calculator progress">
+          <div className="mb-2 flex items-center justify-between text-sm font-semibold text-gray-700">
+            <span>Progress</span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-gray-200"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+            aria-valuetext={`Step ${Math.min(
+              index + 1,
+              progressStepCount
+            )} of ${progressStepCount}`}
+            aria-label="Calculator progress"
+          >
+            <div
+              className="h-full rounded-full bg-green-700 transition-[width] duration-200"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
         <div>
+          {/* This form advances the active frame on Enter, so its key listener is intentional. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <form
             autoComplete="off"
@@ -171,18 +197,23 @@ const FullPageForm: React.FC<{
             onKeyDown={(ev) => {
               if (ev.key === 'Enter') {
                 ev.preventDefault();
-                moveNext();
+                ev.currentTarget
+                  .querySelector<HTMLButtonElement>(
+                    'li[data-state="active"] button[data-next="true"]'
+                  )
+                  ?.click();
               }
             }}
           >
             <ol className={`${css['list-style']}`}>
-              {React.Children.map(children, (child, cIndex) => {
-                if (!React.isValidElement(child) || cIndex < index - 1 || cIndex > index + 1) {
+              {frames.map((child, cIndex) => {
+                if (cIndex < index - 1 || cIndex > index + 1) {
                   return null;
                 }
 
                 return (
                   <FullPageFormContext.Provider
+                    key={cIndex}
                     value={{
                       onPrevClicked: cIndex !== 0 ? movePrevious : null,
                       onNextClicked: moveNext,
@@ -199,25 +230,6 @@ const FullPageForm: React.FC<{
       </div>
     </div>
   );
-};
-
-FullPageForm.propTypes = {
-  children: function (props, propName, componentName) {
-    const prop = props[propName];
-
-    let error = null;
-    React.Children.forEach(prop, function (child) {
-      if (child.type.displayName !== Frame.displayName) {
-        error = new Error(
-          '`' +
-            componentName +
-            '` children should be of type `Frame`. It was ' +
-            child.type.displayName
-        );
-      }
-    });
-    return error;
-  },
 };
 
 export default FullPageForm;

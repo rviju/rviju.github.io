@@ -10,13 +10,16 @@ import {
 } from '../reducer';
 
 describe('DR calculator pension input flow', () => {
-  it('requires a pension type and commutation for service pension only', () => {
+  it('requires a pension type and defaults service commutation to zero', () => {
     let state = initialDrCalculatorFormState;
     expect(state.drCalculated).toBe(false);
 
     state = DrCalculatorFormReducer(state, createPensionTypeChangedAction('service'));
-    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
     expect(state.drCalculated).toBe(false);
+
+    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
+    expect(state.drCalculated).toBe(true);
+    expect(state.dec2026.netPension).toBe(state.dec2026.grossPension);
 
     state = DrCalculatorFormReducer(state, createCommutationChangedAction('500'));
     expect(state.drCalculated).toBe(true);

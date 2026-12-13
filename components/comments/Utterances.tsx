@@ -1,5 +1,4 @@
 import siteMetadata from '@/data/siteMetadata';
-import { useTheme } from 'next-themes';
 import React, { useCallback, useEffect, useState } from 'react';
 
 interface Props {
@@ -8,11 +7,7 @@ interface Props {
 
 const Utterances = ({ issueTerm }: Props) => {
   const [enableLoadComments, setEnabledLoadComments] = useState(true);
-  const { theme, resolvedTheme } = useTheme();
-  const commentsTheme =
-    theme === 'dark' || resolvedTheme === 'dark'
-      ? siteMetadata.comment.utterancesConfig.darkTheme
-      : siteMetadata.comment.utterancesConfig.theme;
+  const commentsTheme = siteMetadata.comment.utterancesConfig.theme;
 
   const COMMENTS_ID = 'comments-container';
 
@@ -36,7 +31,6 @@ const Utterances = ({ issueTerm }: Props) => {
     };
   }, [commentsTheme, issueTerm]);
 
-  // Reload on theme change
   useEffect(() => {
     const iframe = document.querySelector('iframe.utterances-frame');
     if (!iframe) return;
@@ -45,7 +39,7 @@ const Utterances = ({ issueTerm }: Props) => {
 
   // Added `relative` to fix a weird bug with `utterances-frame` position
   return (
-    <div className="pt-6 pb-6 text-center text-gray-700 dark:text-gray-300">
+    <div className="pt-6 pb-6 text-center text-gray-700">
       {enableLoadComments && <button onClick={LoadComments}>Load Comments</button>}
       <div className="relative utterances-frame" id={COMMENTS_ID} />
     </div>

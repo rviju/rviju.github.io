@@ -28,6 +28,7 @@ function DeductionsFrame({ value, dispatch }: DeductionsFrameProps) {
           old regime computation
         </Hint>
         <RupeeField
+          label="Annual deductions (rupees)"
           value={value.value}
           onChange={(value) => dispatch(createDeductionsChangedAction(value))}
         />

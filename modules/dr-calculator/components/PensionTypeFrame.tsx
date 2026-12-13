@@ -1,5 +1,6 @@
 import { ErrorField } from '@/components/ErrorField';
 import { Frame } from '@/components/full-page-forms/FullPageForm';
+import { Hint } from '@/components/Hint';
 import { Dispatch, useCallback, useState } from 'react';
 import { createPensionTypeChangedAction } from '../reducer';
 import { DrActionPayLoad, Field } from '../types';
@@ -22,7 +23,12 @@ function PensionTypeFrame({ value, dispatch }: PensionTypeFrameProps) {
         <div className="text-3xl font-extrabold leading-9 tracking-tight">
           What pension are you getting?
         </div>
-        <div className="mt-5 flex gap-6 text-xl">
+        <Hint>
+          Choose service pension if you receive a pension from your own service, or family pension
+          if you receive it as an eligible family member.
+        </Hint>
+        <fieldset className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-base sm:text-lg">
+          <legend className="sr-only">Pension type</legend>
           {(['service', 'family'] as const).map((type) => (
             <label key={type} className="flex items-center gap-2">
               <input
@@ -35,7 +41,7 @@ function PensionTypeFrame({ value, dispatch }: PensionTypeFrameProps) {
               {type === 'service' ? 'Service pension' : 'Family pension'}
             </label>
           ))}
-        </div>
+        </fieldset>
         {value.isValid === false && showError && (
           <ErrorField>Please select a pension type</ErrorField>
         )}

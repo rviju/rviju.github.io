@@ -1,12 +1,11 @@
 const siteMetadata = {
-  title: 'Viju',
+  title: 'Bank on Viju | Knowledge, Clarity & Confidence',
   author: 'Vijayaraghavan R',
-  headerTitle: 'Viju',
+  headerTitle: 'Bank on Viju',
   description:
-    'Personal website of Vijayaraghavan R hosting apps, utilities and articles related to banking and personal finance',
+    'Clear knowledge and practical tools for better financial decisions across banking pension, personal finance and family records.',
   language: 'en-us',
-  theme: 'system', // system, dark or light
-  siteUrl: 'https://rviju.github.io',
+  siteUrl: 'https://bankonviju.in',
   siteRepo: 'https://github.com/rviju/rviju.github.io',
   siteLogo: '/static/images/logo.png',
   image: '/static/images/avatar.png',

@@ -16,7 +16,7 @@ function AgeFrame({ value, dispatch, options }: AgeFrameProps) {
         <label className="text-3xl font-extrabold leading-9 tracking-tight">
           Your Age?
           <select
-            className="w-full text-black"
+            className="w-full text-base font-normal text-black sm:text-lg"
             value={value}
             onChange={(ev) => dispatch(createAgeChangedAction(parseInt(ev.target.value, 10)))}
           >

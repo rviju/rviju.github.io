@@ -17,7 +17,7 @@ function Result({
   const betterRegime =
     taxInOldRegime < taxInNewRegime ? 'Old' : taxInOldRegime === taxInNewRegime ? 'Same' : 'New';
   return (
-    <div className="border border-gray-400 dark:border-gray-500 rounded p-2">
+    <div className="border border-gray-400 rounded p-2">
       <div className="p-2">
         <div>
           Annual Income:
@@ -36,7 +36,7 @@ function Result({
           <span className="font-semibold">{age}</span>
         </div>
       </div>
-      <hr className="my-2 border-gray-400 dark:border-gray-500" />
+      <hr className="my-2 border-gray-400" />
       {betterRegime === 'Same' ? (
         <div className="p-2 font-semibold">Tax outgo is same in both old and new regime.</div>
       ) : (

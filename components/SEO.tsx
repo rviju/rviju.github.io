@@ -19,12 +19,16 @@ interface CommonSEOProps {
 
 const CommonSEO = ({ title, description, ogType, ogImage, twImage }: CommonSEOProps) => {
   const router = useRouter();
+  const path = router.asPath.split(/[?#]/, 1)[0] || '/';
+  const canonicalUrl = new URL(path === '/' ? '/' : path.replace(/\/+$/, ''), siteMetadata.siteUrl)
+    .href;
   return (
     <Head>
       <title>{title}</title>
       <meta name="robots" content="follow, index" />
       <meta name="description" content={description} />
-      <meta property="og:url" content={`${siteMetadata.siteUrl}${router.asPath}`} />
+      <link rel="canonical" href={canonicalUrl} />
+      <meta property="og:url" content={canonicalUrl} />
       <meta property="og:type" content={ogType} />
       <meta property="og:site_name" content={siteMetadata.title} />
       <meta property="og:description" content={description} />
@@ -101,7 +105,6 @@ export const BlogSEO = ({
   url,
   images = [],
 }: BlogSeoProps) => {
-  const router = useRouter();
   const publishedAt = new Date(date).toISOString();
   const modifiedAt = new Date(lastmod || date).toISOString();
   const imagesArr =
@@ -124,12 +127,32 @@ export const BlogSEO = ({
       return {
         '@type': 'Person',
         name: author.name,
+        jobTitle: author.occupation,
+        description:
+          author.name === siteMetadata.author
+            ? 'Retired banker with more than 30 years of experience at Indian Overseas Bank; writes educational guidance on bank pensions and personal finance.'
+            : author.occupation,
+        url: `${siteMetadata.siteUrl}/about`,
+        ...(author.x ? { sameAs: [author.x] } : {}),
+        ...(author.avatar
+          ? {
+              image: {
+                '@type': 'ImageObject',
+                url: `${siteMetadata.siteUrl}${author.avatar}`,
+              },
+            }
+          : {}),
       };
     });
   } else {
     authorList = {
       '@type': 'Person',
       name: siteMetadata.author,
+      jobTitle: 'Retired Banker',
+      description:
+        'Retired banker with more than 30 years of experience at Indian Overseas Bank; writes educational guidance on bank pensions and personal finance.',
+      url: `${siteMetadata.siteUrl}/about`,
+      sameAs: [siteMetadata.x],
     };
   }
 
@@ -147,13 +170,28 @@ export const BlogSEO = ({
     author: authorList,
     publisher: {
       '@type': 'Organization',
-      name: siteMetadata.author,
+      name: 'Bank on Viju',
+      url: siteMetadata.siteUrl,
       logo: {
         '@type': 'ImageObject',
         url: `${siteMetadata.siteUrl}${siteMetadata.siteLogo}`,
       },
     },
     description: summary,
+  };
+  const breadcrumbData = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteMetadata.siteUrl },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Blog',
+        item: `${siteMetadata.siteUrl}/blog`,
+      },
+      { '@type': 'ListItem', position: 3, name: title, item: url },
+    ],
   };
 
   const twImageUrl = featuredImages[0].url;
@@ -170,7 +208,12 @@ export const BlogSEO = ({
       <Head>
         {date && <meta property="article:published_time" content={publishedAt} />}
         {lastmod && <meta property="article:modified_time" content={modifiedAt} />}
-        <link rel="canonical" href={`${siteMetadata.siteUrl}${router.asPath}`} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(breadcrumbData, null, 2),
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
