@@ -18,18 +18,20 @@ const MobileNav = () => {
   };
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
-        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl px-2 text-[#244a38] hover:bg-[#e8f1ea]"
+        className="flex h-11 w-11 items-center justify-center rounded-xl text-[#244a38] hover:bg-[#e8f1ea]"
         aria-label="Toggle Menu"
+        aria-expanded={navShow}
+        aria-controls="mobile-navigation"
         onClick={onToggleNav}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 20 20"
           fill="currentColor"
-          className="text-gray-900"
+          className="h-6 w-6 text-gray-900"
         >
           {navShow ? (
             <path
@@ -47,7 +49,8 @@ const MobileNav = () => {
         </svg>
       </button>
       <div
-        className={`fixed inset-x-0 bottom-0 top-[4.5rem] z-40 transform bg-[#edf5ef] opacity-[0.99] transition-transform duration-300 ${
+        id="mobile-navigation"
+        className={`fixed inset-x-0 bottom-0 top-20 z-40 transform bg-[#edf5ef] opacity-[0.99] transition-transform duration-300 sm:top-[5.5rem] md:top-24 ${
           navShow ? 'translate-x-0' : 'translate-x-full'
         }`}
       >

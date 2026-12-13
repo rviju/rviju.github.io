@@ -29,7 +29,7 @@ const LayoutWrapper = ({ children }: Props) => {
             </div>
           </Link>
           <div className="flex min-w-0 items-center text-base leading-5">
-            <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+            <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
               {headerNavLinks.map((link) => (
                 <Link
                   key={link.title}
@@ -40,7 +40,7 @@ const LayoutWrapper = ({ children }: Props) => {
                 </Link>
               ))}
             </nav>
-            <div className="lg:hidden">
+            <div className="xl:hidden">
               <MobileNav />
             </div>
           </div>
