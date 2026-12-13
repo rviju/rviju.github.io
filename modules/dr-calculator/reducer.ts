@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { calculateDrDec2026, calculateJan2027Pension } from './dr-calculator';
+import { calculateArrears, calculateDrDec2026, calculateJan2027Pension } from './dr-calculator';
 import {
   BasicPensionChangedAction,
   CommutationChangedAction,
@@ -108,7 +108,8 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
       parseInt(state.basicPension.value, 10)
     );
 
-    const grossPension = parseFloat(dec2026Dr.dr) + basicPension + dec2026Dr.exGratia;
+    const grossPension =
+      parseFloat(dec2026Dr.dr) + basicPension + dec2026Dr.exGratia + dec2026Dr.additionalExgratia;
     const netPension = grossPension - parseFloat(state.commutation.value);
     const additionalExgratia = dec2026Dr.additionalExgratia;
     const jan2027Pension = calculateJan2027Pension(
@@ -116,6 +117,7 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
       basicPension,
       parseInt(state.commutation.value, 10)
     );
+    const arrears = calculateArrears(state.retirementYearIndex, basicPension);
     return {
       ...state,
       drCalculated: true,
@@ -131,6 +133,7 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
         grossPension: jan2027Pension.grossPension,
         netPension: jan2027Pension.netPension,
         additionalExgratia: 0,
+        arrears,
       },
     };
   }

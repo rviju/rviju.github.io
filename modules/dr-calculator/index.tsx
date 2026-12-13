@@ -64,6 +64,7 @@ function DrCalculator() {
               commutation={parseFloat(formState.commutation.value)}
               dec2026={formState.dec2026}
               jan2027={formState.jan2027}
+              arrears={formState.jan2027.arrears}
               locale="EN-IN"
             />
           )}

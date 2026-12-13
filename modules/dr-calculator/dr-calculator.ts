@@ -70,6 +70,17 @@ const truthTableOct2022: Array<DrTableRow> = [
 
 const exGratiaFactorMar2024 = [0.17, 0.15, 0.12, 0.07, 0.05, 0.03, 0.02];
 const pensionRevisionFactorJan2027 = [28.82, 13.66, 8.43, 5.62, 4.1, 2.33, 1.43, 1];
+const pensionRevisionFactorMar2019 = [20.15, 9.55, 5.9, 3.93, 2.87, 1.63, 1, 0];
+const weightedAverageOldDrFactor = [
+  13.243762,
+  6.438883,
+  4.093634,
+  2.798426,
+  2.126521,
+  1.016681,
+  0.377077,
+  0,
+];
 
 function calculateDrPercentage(drInfo: DrTableRow, avgIndex: number) {
   const avg = Big(avgIndex);
@@ -163,7 +174,7 @@ export function calculateDrDec2026(dateIndex: number, basicPension: number) {
       ) * 100;
     return {
       dr: dec2026Dr.dr.toFixed(2, Big.roundDown),
-      exGratia: dec2026Dr.exGratia + exGratiaIncreasePerMonth,
+      exGratia: dec2026Dr.exGratia,
       additionalExgratia: exGratiaIncreasePerMonth,
     };
   } else {
@@ -196,4 +207,38 @@ export function calculateJan2027Pension(
     grossPension: Number(grossPension.toFixed(2, Big.round)),
     netPension: Number(netPension.toFixed(2, Big.round)),
   };
+}
+
+export function calculateArrears(dateIndex: number, basicPension: number) {
+  const mar2019RevisionFactor = pensionRevisionFactorMar2019[dateIndex - 1];
+  const jan2027RevisionFactor = pensionRevisionFactorJan2027[dateIndex - 1];
+  const oldDrFactor = weightedAverageOldDrFactor[dateIndex - 1];
+  if (
+    mar2019RevisionFactor === undefined ||
+    jan2027RevisionFactor === undefined ||
+    oldDrFactor === undefined
+  ) {
+    throw new RangeError(`Unsupported retirement period index: ${dateIndex}`);
+  }
+
+  const basic = Big(basicPension);
+  const revisedBasicMar2019 = basic.mul(mar2019RevisionFactor);
+  const revisedBasicNov2022 = basic.mul(jan2027RevisionFactor);
+  const drArrears = revisedBasicMar2019
+    .mul(0.228789)
+    .mul(44)
+    .plus(revisedBasicNov2022.mul(0.177266).mul(50));
+  const pensionPayable = revisedBasicMar2019
+    .mul(44)
+    .plus(revisedBasicNov2022.mul(50))
+    .plus(drArrears);
+
+  const basicPensionDrawnMonths = dateIndex <= 6 ? 94 : dateIndex === 7 ? 50 : 0;
+  const basicPensionDrawn = basic.mul(basicPensionDrawnMonths);
+  const drDrawn = basicPensionDrawn.mul(oldDrFactor).div(100);
+  const { exGratia, additionalExgratia } = calculateDrDec2026(dateIndex, basicPension);
+  const exGratiaDrawn = Big(additionalExgratia).mul(50).plus(Big(exGratia).mul(39));
+  const pensionPaid = basicPensionDrawn.plus(drDrawn).plus(exGratiaDrawn);
+
+  return Number(pensionPayable.minus(pensionPaid).toFixed(2, Big.round));
 }

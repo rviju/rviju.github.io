@@ -1,4 +1,4 @@
-import { calculateDrDec2026, calculateJan2027Pension } from '../dr-calculator';
+import { calculateArrears, calculateDrDec2026, calculateJan2027Pension } from '../dr-calculator';
 
 const calculateDrForDec2026 = (periodIndex, basicPension) =>
   calculateDrDec2026(periodIndex, basicPension);
@@ -8,37 +8,43 @@ describe('DR Calculator for retirement period before 01-Jul-1993', () => {
   it('Should calculate DR with basic pension < 1250', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 1200)).toMatchObject({
       dr: '18725.16',
-      exGratia: 3700,
+      exGratia: 800,
+      additionalExgratia: 2900,
     });
   });
   it('Should calculate DR with basic pension = 1250', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 1250)).toMatchObject({
       dr: '19505.37',
-      exGratia: 3800,
+      exGratia: 800,
+      additionalExgratia: 3000,
     });
   });
   it('Should calculate DR with basic pension = 2000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 2000)).toMatchObject({
       dr: '31208.60',
-      exGratia: 4950,
+      exGratia: 450,
+      additionalExgratia: 4500,
     });
   });
   it('Should calculate DR with basic pension < 2130', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 2100)).toMatchObject({
       dr: '32769.03',
-      exGratia: 4600,
+      exGratia: 0,
+      additionalExgratia: 4600,
     });
   });
   it('Should calculate DR with basic pension = 2130', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 2130)).toMatchObject({
       dr: '33237.15',
-      exGratia: 4700,
+      exGratia: 0,
+      additionalExgratia: 4700,
     });
   });
   it('Should calculate DR with basic pension > 2130', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 4000)).toMatchObject({
       dr: '62417.20',
-      exGratia: 6100,
+      exGratia: 0,
+      additionalExgratia: 6100,
     });
   });
 });
@@ -49,37 +55,43 @@ describe('DR Calculator for retirement period Between 01-July-93 and 31-Mar-1998
   it('Should calculate DR with basic pension < 2400', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 2300)).toMatchObject({
       dr: '17645.60',
-      exGratia: 3400,
+      exGratia: 800,
+      additionalExgratia: 2600,
     });
   });
   it('Should calculate DR with basic pension = 2400', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 2400)).toMatchObject({
       dr: '18412.80',
-      exGratia: 3500,
+      exGratia: 800,
+      additionalExgratia: 2700,
     });
   });
   it('Should calculate DR with basic pension = 3850', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 3850)).toMatchObject({
       dr: '29537.20',
-      exGratia: 4450,
+      exGratia: 450,
+      additionalExgratia: 4000,
     });
   });
   it('Should calculate DR with basic pension < 4100', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 4000)).toMatchObject({
       dr: '30688.00',
-      exGratia: 4100,
+      exGratia: 0,
+      additionalExgratia: 4100,
     });
   });
   it('Should calculate DR with basic pension = 4100', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 4100)).toMatchObject({
       dr: '31455.20',
-      exGratia: 4200,
+      exGratia: 0,
+      additionalExgratia: 4200,
     });
   });
   it('Should calculate DR with basic pension > 4100', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 5000)).toMatchObject({
       dr: '38360.00',
-      exGratia: 4500,
+      exGratia: 0,
+      additionalExgratia: 4500,
     });
   });
 });
@@ -90,37 +102,43 @@ describe('DR Calculator for retirement period Between 01-Apr-1998 and 31-Oct-200
   it('Should calculate DR with basic pension < 3550', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 3500)).toMatchObject({
       dr: '17287.20',
-      exGratia: 2900,
+      exGratia: 800,
+      additionalExgratia: 2100,
     });
   });
   it('Should calculate DR with basic pension = 3550', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 3550)).toMatchObject({
       dr: '17534.16',
-      exGratia: 3000,
+      exGratia: 800,
+      additionalExgratia: 2200,
     });
   });
   it('Should calculate DR with basic pension < 5650', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 5000)).toMatchObject({
       dr: '24696.00',
-      exGratia: 3350,
+      exGratia: 450,
+      additionalExgratia: 2900,
     });
   });
   it('Should calculate DR with basic pension = 5650', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 5650)).toMatchObject({
       dr: '27906.48',
-      exGratia: 3750,
+      exGratia: 450,
+      additionalExgratia: 3300,
     });
   });
   it('Should calculate DR with basic pension = 6010', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 6010)).toMatchObject({
       dr: '29684.59',
-      exGratia: 3400,
+      exGratia: 0,
+      additionalExgratia: 3400,
     });
   });
   it('Should calculate DR with basic pension > 6010', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 7000)).toMatchObject({
       dr: '34574.40',
-      exGratia: 3600,
+      exGratia: 0,
+      additionalExgratia: 3600,
     });
   });
 });
@@ -131,37 +149,43 @@ describe('DR Calculator for retirement period Between 01-Nov-2002 and 31-Oct-200
   it('Should calculate DR with basic pension = 7000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 7000)).toMatchObject({
       dr: '24028.20',
-      exGratia: 1900,
+      exGratia: 0,
+      additionalExgratia: 1900,
     });
   });
   it('Should calculate DR with basic pension = 10000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 10000)).toMatchObject({
       dr: '34326.00',
-      exGratia: 2600,
+      exGratia: 0,
+      additionalExgratia: 2600,
     });
   });
   it('Should calculate DR with basic pension = 17615', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 17615)).toMatchObject({
       dr: '60465.24',
-      exGratia: 4700,
+      exGratia: 0,
+      additionalExgratia: 4700,
     });
   });
   it('Should calculate DR with basic pension = 18000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 18000)).toMatchObject({
       dr: '61786.80',
-      exGratia: 4800,
+      exGratia: 0,
+      additionalExgratia: 4800,
     });
   });
   it('Should calculate DR with basic pension = 20000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 20000)).toMatchObject({
       dr: '68652.00',
-      exGratia: 5300,
+      exGratia: 0,
+      additionalExgratia: 5300,
     });
   });
   it('Should calculate DR with basic pension > 22000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 22000)).toMatchObject({
       dr: '75517.20',
-      exGratia: 5800,
+      exGratia: 0,
+      additionalExgratia: 5800,
     });
   });
 });
@@ -172,37 +196,43 @@ describe('DR Calculator for retirement period Between 01-Nov-2007 and 31-Oct-201
   it('Should calculate DR with basic pension = 10000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 10000)).toMatchObject({
       dr: '26550.00',
-      exGratia: 1600,
+      exGratia: 0,
+      additionalExgratia: 1600,
     });
   });
   it('Should calculate DR with basic pension = 12000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 12000)).toMatchObject({
       dr: '31860.00',
-      exGratia: 1900,
+      exGratia: 0,
+      additionalExgratia: 1900,
     });
   });
   it('Should calculate DR with basic pension = 17615', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 17615)).toMatchObject({
       dr: '46767.82',
-      exGratia: 2700,
+      exGratia: 0,
+      additionalExgratia: 2700,
     });
   });
   it('Should calculate DR with basic pension = 20000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 20000)).toMatchObject({
       dr: '53100.00',
-      exGratia: 3100,
+      exGratia: 0,
+      additionalExgratia: 3100,
     });
   });
   it('Should calculate DR with basic pension = 22000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 22000)).toMatchObject({
       dr: '58410.00',
-      exGratia: 3400,
+      exGratia: 0,
+      additionalExgratia: 3400,
     });
   });
   it('Should calculate DR with basic pension > 25000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 25000)).toMatchObject({
       dr: '66375.00',
-      exGratia: 3900,
+      exGratia: 0,
+      additionalExgratia: 3900,
     });
   });
 });
@@ -213,37 +243,43 @@ describe('DR Calculator for retirement period Between 01-Nov-2012 and 31-Oct-201
   it('Should calculate DR with basic pension = 20000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 20000)).toMatchObject({
       dr: '27380.00',
-      exGratia: 1200,
+      exGratia: 0,
+      additionalExgratia: 1200,
     });
   });
   it('Should calculate DR with basic pension = 25000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 25000)).toMatchObject({
       dr: '34225.00',
-      exGratia: 1500,
+      exGratia: 0,
+      additionalExgratia: 1500,
     });
   });
   it('Should calculate DR with basic pension = 27615', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 27615)).toMatchObject({
       dr: '37804.93',
-      exGratia: 1700,
+      exGratia: 0,
+      additionalExgratia: 1700,
     });
   });
   it('Should calculate DR with basic pension = 35000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 35000)).toMatchObject({
       dr: '47915.00',
-      exGratia: 2100,
+      exGratia: 0,
+      additionalExgratia: 2100,
     });
   });
   it('Should calculate DR with basic pension = 40000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 40000)).toMatchObject({
       dr: '54760.00',
-      exGratia: 2400,
+      exGratia: 0,
+      additionalExgratia: 2400,
     });
   });
   it('Should calculate DR with basic pension > 45000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 45000)).toMatchObject({
       dr: '61605.00',
-      exGratia: 2700,
+      exGratia: 0,
+      additionalExgratia: 2700,
     });
   });
 });
@@ -254,37 +290,43 @@ describe('DR Calculator for retirement period Between 01-Nov-2017 and 31-Oct-202
   it('Should calculate DR with basic pension = 20000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 20000)).toMatchObject({
       dr: '12474.00',
-      exGratia: 500,
+      exGratia: 0,
+      additionalExgratia: 500,
     });
   });
   it('Should calculate DR with basic pension = 25000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 25000)).toMatchObject({
       dr: '15592.50',
-      exGratia: 700,
+      exGratia: 0,
+      additionalExgratia: 700,
     });
   });
   it('Should calculate DR with basic pension = 27615', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 27615)).toMatchObject({
       dr: '17223.47',
-      exGratia: 800,
+      exGratia: 0,
+      additionalExgratia: 800,
     });
   });
   it('Should calculate DR with basic pension = 35000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 35000)).toMatchObject({
       dr: '21829.50',
-      exGratia: 1000,
+      exGratia: 0,
+      additionalExgratia: 1000,
     });
   });
   it('Should calculate DR with basic pension = 40000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 40000)).toMatchObject({
       dr: '24948.00',
-      exGratia: 1100,
+      exGratia: 0,
+      additionalExgratia: 1100,
     });
   });
   it('Should calculate DR with basic pension > 45000', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 45000)).toMatchObject({
       dr: '28066.50',
-      exGratia: 1200,
+      exGratia: 0,
+      additionalExgratia: 1200,
     });
   });
 });
@@ -296,6 +338,7 @@ describe('DR Calculator for retirement period On or After 01-Nov-2022', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 20000)).toMatchObject({
       dr: '5566.00',
       exGratia: 0,
+      additionalExgratia: 0,
     });
   });
 
@@ -303,6 +346,7 @@ describe('DR Calculator for retirement period On or After 01-Nov-2022', () => {
     expect(calculateDrForDec2026(retirementPeriodIndex, 30000)).toMatchObject({
       dr: '8349.00',
       exGratia: 0,
+      additionalExgratia: 0,
     });
   });
 });
@@ -336,5 +380,23 @@ describe('DR Calculator projection for Jan 2027', () => {
 
   it('rejects unsupported retirement-period indices', () => {
     expect(() => calculateJan2027Pension(9, 20000, 0)).toThrow(RangeError);
+  });
+});
+
+describe('DR Calculator arrears projection through Dec 2026', () => {
+  it('subtracts the separately paid ex-gratia amounts', () => {
+    expect(calculateArrears(1, 1200)).toBe(3039122.6);
+  });
+
+  it('uses the Mar 2019 and Nov 2022 revision factors and subtracts amounts drawn', () => {
+    expect(calculateArrears(7, 1000)).toBe(88052.7);
+  });
+
+  it('uses the specified drawn-pension assumption for 12th BPS retirees', () => {
+    expect(calculateArrears(8, 1000)).toBe(58863.3);
+  });
+
+  it('rejects unsupported retirement-period indices', () => {
+    expect(() => calculateArrears(9, 1000)).toThrow(RangeError);
   });
 });

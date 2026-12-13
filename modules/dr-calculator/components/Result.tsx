@@ -22,6 +22,7 @@ function Result({
   jan2027,
   retirementYear,
   commutation,
+  arrears,
   locale,
 }: {
   basicPension: string;
@@ -29,6 +30,7 @@ function Result({
   jan2027: Jan2027PensionResult;
   retirementYear: string;
   commutation: number;
+  arrears: number;
   locale: string;
 }) {
   return (
@@ -81,6 +83,30 @@ function Result({
           </dl>
         </section>
       </div>
+      <section
+        className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900"
+        aria-label="Provisional pension arrears"
+      >
+        <h2 className="text-sm font-medium text-gray-700 dark:text-gray-200">
+          Provisional pension arrears through Dec 2026
+        </h2>
+        <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          {formatCurrency(arrears, locale)}
+        </p>
+        <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+          This is a provisional figure calculated up to December 2026 based on the Supreme Court
+          judgment.
+        </p>
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+          Disclaimer: Arrear calculation for the entire 50-month period is based on certain
+          assumptions and prepared on a best-efforts basis for information purposes only. The actual
+          amount may vary based on IBA/bank guidelines and circulars. For retirees before November
+          2002, the arrears amount may differ because, for convenience, 100% DR neutralization is
+          applied from 1 November 2022 instead of 1 October 2023 when calculating DR already paid.
+          In case of any difference or discrepancy, users should follow the official bank circulars
+          and calculations.
+        </p>
+      </section>
     </div>
   );
 }
