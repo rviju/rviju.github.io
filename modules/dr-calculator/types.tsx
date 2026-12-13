@@ -20,6 +20,7 @@ export type Field<T> = {
 
 export type PensionPeriodResult = {
   dearnessRelief: number;
+  exGratia: number;
   grossPension: number;
   netPension: number;
   additionalExgratia: number;

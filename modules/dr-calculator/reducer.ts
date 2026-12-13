@@ -123,6 +123,7 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
       drCalculated: true,
       dec2026: {
         dearnessRelief: parseFloat(dec2026Dr.dr),
+        exGratia: dec2026Dr.exGratia,
         grossPension,
         netPension,
         additionalExgratia,
@@ -130,6 +131,7 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
       jan2027: {
         basicPension: jan2027Pension.basicPension,
         dearnessRelief: jan2027Pension.dr,
+        exGratia: 0,
         grossPension: jan2027Pension.grossPension,
         netPension: jan2027Pension.netPension,
         additionalExgratia: 0,

@@ -22,13 +22,13 @@ function DrCalculator() {
   return (
     <>
       <PageSEO
-        title={`Know your Dearness Relief (DR) - ${siteMetadata.author}`}
-        description={appsData[0].description}
+        title={`Revised Pension Calculator - ${siteMetadata.author}`}
+        description={appsData[1].description}
       />
       <div className="">
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
           <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
-            Dearness Relief Calculator - Dec 2026 and Jan 2027 Projection
+            Revised Pension Calculator
           </h1>
           {!showResult && !showForm && (
             <p className="text-lg leading-7 text-gray-500 dark:text-gray-400">

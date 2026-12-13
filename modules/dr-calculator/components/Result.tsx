@@ -9,7 +9,7 @@ function formatCurrency(value: number, locale: string) {
 
 function AmountRow({ label, value, locale }: { label: string; value: number; locale: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-3">
+    <div className="flex items-center justify-between gap-3 py-3">
       <dt className="min-w-0 flex-1 text-gray-600 dark:text-gray-300">{label}</dt>
       <dd className="shrink-0 text-right font-semibold">{formatCurrency(value, locale)}</dd>
     </div>
@@ -35,18 +35,6 @@ function Result({
 }) {
   return (
     <div className="space-y-4">
-      <section
-        className="rounded-lg border border-blue-300 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900"
-        aria-label="Basic pension effective January 2027"
-      >
-        <h2 className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Basic Pension effective Jan 2027
-        </h2>
-        <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
-          {formatCurrency(jan2027.basicPension, locale)}
-        </p>
-      </section>
-
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="min-w-0 rounded-lg border border-gray-300 p-4 dark:border-gray-600">
           <h2 className="mb-1 text-lg font-semibold">Pension through Dec 2026</h2>
@@ -54,13 +42,13 @@ function Result({
             Retirement period: {retirementYear}
           </p>
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
-            <div className="flex items-start justify-between gap-3 py-3">
-              <dt className="min-w-0 flex-1 text-gray-600 dark:text-gray-300">
-                Basic Pension at the time of retirement
-              </dt>
-              <dd className="shrink-0 text-right font-semibold">₹ {basicPension}</dd>
-            </div>
+            <AmountRow
+              label="Basic Pension at the time of retirement"
+              value={Number(basicPension)}
+              locale={locale}
+            />
             <AmountRow label="Dearness Relief" value={dec2026.dearnessRelief} locale={locale} />
+            <AmountRow label="Ex-gratia" value={dec2026.exGratia} locale={locale} />
             <AmountRow
               label="Additional ex-gratia"
               value={dec2026.additionalExgratia}
@@ -77,7 +65,18 @@ function Result({
             Commuted portion: {formatCurrency(commutation, locale)}
           </p>
           <dl className="divide-y divide-gray-200 dark:divide-gray-700">
+            <AmountRow
+              label="Revised basic pension as of 2027"
+              value={jan2027.basicPension}
+              locale={locale}
+            />
             <AmountRow label="Dearness Relief" value={jan2027.dearnessRelief} locale={locale} />
+            <AmountRow label="Ex-gratia" value={jan2027.exGratia} locale={locale} />
+            <AmountRow
+              label="Additional ex-gratia"
+              value={jan2027.additionalExgratia}
+              locale={locale}
+            />
             <AmountRow label="Gross Pension" value={jan2027.grossPension} locale={locale} />
             <AmountRow label="Net Pension" value={jan2027.netPension} locale={locale} />
           </dl>
@@ -98,7 +97,7 @@ function Result({
           judgment.
         </p>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-          Disclaimer: Arrear calculation for the entire 50-month period is based on certain
+          Disclaimer: Arrear calculation for the entire arrears period is based on certain
           assumptions and prepared on a best-efforts basis for information purposes only. The actual
           amount may vary based on IBA/bank guidelines and circulars. For retirees before November
           2002, the arrears amount may differ because, for convenience, 100% DR neutralization is
