@@ -129,10 +129,8 @@ function Result({
         <p className="mt-2 text-sm text-gray-600">
           Disclaimer: Arrear calculation for the entire arrears period is based on certain
           assumptions and prepared on a best-efforts basis for information purposes only. The actual
-          amount may vary based on IBA/bank guidelines and circulars. For retirees before November
-          2002, the arrears amount may differ because, for convenience, 100% DR neutralization is
-          applied when calculating DR already paid. In case of any difference or discrepancy, users
-          should follow the official bank circulars and calculations.
+          amount may vary based on IBA/bank guidelines and circulars. In case of any difference or
+          discrepancy, users should follow the official bank circulars and calculations.
         </p>
       </section>
     </div>
