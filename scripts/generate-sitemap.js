@@ -17,7 +17,6 @@ const siteMetadata = require('../data/siteMetadata');
     '!pages/404.*',
     '!pages/blog/[...slug].*',
     '!pages/blog/page/[page].*',
-    '!pages/apps/dr-calculator-preview.*',
   ]);
 
   const articleSource = fs.readFileSync('data/pensionArticles.ts', 'utf8');

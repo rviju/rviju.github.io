@@ -15,7 +15,7 @@ const siteMetadata = {
   locale: 'en-US',
   analytics: {
     // supports plausible, simpleAnalytics, umami or googleAnalytics
-    googleAnalyticsId: 'UA-157572600-1', // e.g. UA-000000-2 or G-XXXXXXX
+    googleTagManagerId: 'GTM-WHR8Q8CG',
   },
   newsletter: {
     // supports mailchimp, buttondown, convertkit, klaviyo

@@ -3,7 +3,7 @@ import appsData from '@/data/appsData';
 import siteMetadata from '@/data/siteMetadata';
 
 const pensionAppDescription =
-  appsData.find((app) => app.href === '/apps/dr-calculator')?.description ??
+  appsData.find((app) => app.href === '/apps/pension-calculator')?.description ??
   'Pension revision calculator and dearness relief estimation tool.';
 
 function DrCalculator() {

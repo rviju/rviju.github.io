@@ -12,7 +12,7 @@ import { RetirementYearFrame } from './components/RetirementYearFrame';
 import { createResetAction, useDrReducer } from './reducer';
 
 const pensionAppDescription =
-  appsData.find((app) => app.href === '/apps/dr-calculator')?.description ??
+  appsData.find((app) => app.href === '/apps/pension-calculator')?.description ??
   'Pension revision calculator and dearness relief estimation tool.';
 
 function DrCalculator() {

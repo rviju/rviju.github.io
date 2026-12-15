@@ -397,7 +397,7 @@ export default function PensionArticlePage({
               dearness relief.
             </p>
             <Link
-              href="/apps/dr-calculator-preview"
+              href="/apps/pension-calculator"
               className="mt-3 inline-flex font-semibold text-[#205a40] underline underline-offset-4"
             >
               Open the Pension Revision Calculator

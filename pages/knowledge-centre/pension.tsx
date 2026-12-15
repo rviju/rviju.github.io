@@ -135,7 +135,7 @@ export default function PensionKnowledgeCentre() {
               Choose your reader group
             </a>
             <Link
-              href="/apps/dr-calculator"
+              href="/apps/pension-calculator"
               className="inline-flex min-h-11 items-center rounded-xl border border-[#236548] bg-[#236548] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#194d36]"
             >
               Pension Revision Calculator
