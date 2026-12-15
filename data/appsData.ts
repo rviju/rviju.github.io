@@ -2,7 +2,7 @@ const appsData = [
   {
     title: 'Pension Revision Calculator for Bank Pensioners',
     description: `Project your revised bank pension for January 2027, including dearness relief.`,
-    imgSrc: '/static/images/dr-calculator.png',
+    imgSrc: '/static/images/pension-calculator.png',
     href: '/apps/pension-calculator',
     updated: '13 December 2026',
   },
