@@ -24,8 +24,8 @@ function CommutationsFrame({ value, dispatch }: CommutationsFrameProps) {
       <>
         <div className="text-3xl font-extrabold leading-9 tracking-tight">Commutation Portion</div>
         <Hint>
-          Enter the monthly pension amount you commuted (received as a lump sum). Leave it at zero
-          if you did not commute any pension.
+          Monthly commutation deduction as of Dec 2026 (enter 0 if the commutation period has
+          ended).
         </Hint>
         <RupeeField
           label="Commuted pension portion (rupees)"
