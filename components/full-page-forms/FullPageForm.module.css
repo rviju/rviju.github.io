@@ -1,5 +1,5 @@
 .full-page-form-container {
-  @apply fixed inset-0 z-50 flex h-screen w-full flex-col items-center justify-start overflow-y-auto bg-white;
+  @apply fixed inset-0 z-50 flex h-screen w-full flex-col items-center justify-start overflow-hidden bg-white;
   height: 100dvh;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -10,11 +10,47 @@
 }
 
 .full-page-form {
-  @apply relative mx-auto min-h-full w-full max-w-3xl xl:max-w-5xl;
+  @apply relative mx-auto h-full w-full max-w-3xl xl:max-w-5xl;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.form-shell {
+  position: relative;
+  min-height: 0;
+}
+
+.form-content,
+.list-style {
+  @apply absolute inset-0;
 }
 
 .frame {
-  @apply absolute left-0 top-0 w-full px-5 py-5 transition-transform ease-in-out sm:px-8 sm:py-7;
+  @apply absolute inset-x-0 top-0 h-full w-full overflow-y-auto px-5 py-5 transition-transform duration-300 ease-in-out sm:px-8 sm:py-7;
+  transition-property: transform, visibility;
+  transition-duration: 300ms, 0s;
+  transition-timing-function: ease-in-out, linear;
+  transition-delay: 0s, 300ms;
+  -webkit-overflow-scrolling: touch;
+}
+
+.frame[data-state='active'] {
+  transform: translateY(0);
+  visibility: visible;
+  transition-delay: 0s, 0s;
+}
+
+.frame[data-state='prev'] {
+  transform: translateY(-100%);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.frame[data-state='next'] {
+  transform: translateY(100%);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .action-bar {
@@ -39,6 +75,5 @@
 }
 
 .list-style {
-  @apply relative m-0 list-none p-0;
-  min-height: calc(100dvh - 8rem);
+  @apply m-0 list-none overflow-hidden p-0;
 }

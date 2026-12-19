@@ -11,40 +11,36 @@ type FrameInternalProps = {
 
 type FrameContextValue = FrameInternalProps;
 
-function getStyles(state: Position) {
-  switch (state) {
-    case 'active':
-      return { transform: 'translateY(0)' };
-    case 'prev':
-      return { transform: 'translateY(-200vh)' };
-    case 'next':
-      return { transform: 'translateY(200vh)' };
-  }
-}
-
 const FrameInternal: React.FC<FrameInternalProps> = ({
   state,
   onPrevClicked,
   onNextClicked,
   children,
 }) => {
-  const styles = getStyles(state);
   const frameRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    if (state === 'active') {
-      const selectedRadio = frameRef.current?.querySelector<HTMLElement>(
-        'input[type="radio"]:checked'
-      );
-      const firstFocusable = frameRef.current?.querySelector<HTMLElement>(
+    const frame = frameRef.current;
+    if (state === 'active' && frame) {
+      frame.scrollTop = 0;
+      if (frame.parentElement) {
+        frame.parentElement.scrollTop = 0;
+      }
+      const selectedRadio = frame.querySelector<HTMLElement>('input[type="radio"]:checked');
+      const firstFocusable = frame.querySelector<HTMLElement>(
         'input:not([type="hidden"]):not([type="radio"]), select, textarea, input[type="radio"]'
       );
-      (selectedRadio ?? firstFocusable)?.focus();
+      (selectedRadio ?? firstFocusable)?.focus({ preventScroll: true });
     }
   }, [state]);
 
   return (
-    <li ref={frameRef} data-state={state} style={styles} className={`${css['frame']}`}>
+    <li
+      ref={frameRef}
+      data-state={state}
+      aria-hidden={state !== 'active'}
+      className={`${css['frame']}`}
+    >
       {children}
       <div className={`${css['action-bar']}`}>
         {onPrevClicked ? (
@@ -138,10 +134,6 @@ const FullPageForm: React.FC<{
     };
   }, []);
 
-  useEffect(() => {
-    containerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-  }, [index]);
-
   const frames = React.Children.toArray(children).filter(React.isValidElement);
   const childrenCount = frames.length;
   const progressStepCount = Math.max(stepCount ?? childrenCount, childrenCount);
@@ -188,10 +180,11 @@ const FullPageForm: React.FC<{
             />
           </div>
         </div>
-        <div>
+        <div className={`${css['form-shell']}`}>
           {/* This form advances the active frame on Enter, so its key listener is intentional. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <form
+            className={`${css['form-content']}`}
             autoComplete="off"
             autoCorrect="off"
             onKeyDown={(ev) => {
