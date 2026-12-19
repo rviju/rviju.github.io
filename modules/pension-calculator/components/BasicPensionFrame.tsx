@@ -25,9 +25,8 @@ function BasicPensionFrame({ label, value, dispatch }: BasicPensionFrameProps) {
       <>
         <div className="text-3xl font-extrabold leading-9 tracking-tight">{label}</div>
         <Hint>
-          {label === 'Family pension as on Mar 2019'
-            ? 'Enter the monthly family pension amount as it stood in March 2019, excluding dearness relief (DR) and ex-gratia.'
-            : 'Enter your monthly basic pension at retirement, excluding dearness relief (DR) and ex-gratia.'}
+          Enter your monthly staff pension at retirement, excluding dearness relief (DR) and
+          ex-gratia.
         </Hint>
         <RupeeField
           label={`${label} (rupees)`}

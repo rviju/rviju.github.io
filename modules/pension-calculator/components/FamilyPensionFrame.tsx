@@ -1,11 +1,8 @@
 import { ErrorField } from '@/components/ErrorField';
 import { Frame } from '@/components/full-page-forms/FullPageForm';
 import { Hint } from '@/components/Hint';
-import NumberInWords from '@/components/NumberInWords';
-import { RupeeField } from '@/components/RupeeField';
 import { Dispatch, useCallback, useState } from 'react';
 import {
-  createFamilyPensionChangedAction,
   createFamilyPensionDateChangedAction,
   createFamilyPensionPeriodChangedAction,
 } from '../reducer';
@@ -14,24 +11,15 @@ import { DrActionPayLoad, Field } from '../types';
 type FamilyPensionFrameProps = {
   period: Field<'before' | 'after' | ''>;
   transitionDate: Field<string>;
-  familyPension: Field<string>;
   dispatch: Dispatch<DrActionPayLoad>;
 };
 
-function FamilyPensionFrame({
-  period,
-  transitionDate,
-  familyPension,
-  dispatch,
-}: FamilyPensionFrameProps) {
+function FamilyPensionFrame({ period, transitionDate, dispatch }: FamilyPensionFrameProps) {
   const [showError, setShowError] = useState(false);
   const canMoveForward = useCallback(() => {
     setShowError(true);
-    return (
-      period.isValid &&
-      (period.value === 'before' || (transitionDate.isValid && familyPension.isValid))
-    );
-  }, [period, transitionDate.isValid, familyPension.isValid]);
+    return period.isValid && (period.value === 'before' || transitionDate.isValid);
+  }, [period, transitionDate.isValid]);
 
   return (
     <Frame canMoveForward={canMoveForward}>
@@ -40,8 +28,8 @@ function FamilyPensionFrame({
           Did you move to family pension before or after Mar 2019?
         </div>
         <Hint>
-          Choose when the family pension began. If it began after March 2019, enter the month it
-          started and the current family pension amount without DR or ex-gratia.
+          Choose when the family pension began. On the next screen, enter the family pension amount
+          for March 2019 or the month it started, followed by any later changes.
         </Hint>
         <fieldset className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-base sm:text-lg">
           <legend className="sr-only">When did you move to family pension?</legend>
@@ -77,20 +65,6 @@ function FamilyPensionFrame({
             {transitionDate.isValid === false && showError && (
               <ErrorField>
                 {transitionDate.error || 'Select a month between April 2019 and December 2026'}
-              </ErrorField>
-            )}
-            <div className="text-base font-medium sm:text-lg">
-              Present family pension (without DR and ex-gratia)
-            </div>
-            <RupeeField
-              label="Present family pension without DR and ex-gratia (rupees)"
-              value={familyPension.value}
-              onChange={(value) => dispatch(createFamilyPensionChangedAction(value))}
-            />
-            <NumberInWords className="text-lg font-extralight mt-5" value={familyPension.value} />
-            {familyPension.isValid === false && showError && (
-              <ErrorField>
-                {familyPension.error || 'Enter a valid family pension amount'}
               </ErrorField>
             )}
           </div>

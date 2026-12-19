@@ -36,6 +36,35 @@ export type ArrearsBreakdown = {
   afterFamilyPension: number;
 };
 
+export type FinancialYearArrears = {
+  financialYear: string;
+  arrears: number;
+  servicePensionArrears: number;
+  familyPensionArrears: number;
+};
+
+export type PensionReportInputs = {
+  pensionType: 'service' | 'family';
+  basicPension: string;
+  retirementPeriod: string;
+  commutation: string;
+  familyPensionPeriod: 'before' | 'after' | '';
+  familyPensionDate: string;
+  familyPensionStartingAmount: string;
+  familyPensionChanges: Array<{ effectiveDate: string; amount: string }>;
+};
+
+export type FamilyPensionArrearsInputs = {
+  startingAmount: number;
+  transitionDate: string | null;
+  changes: Array<{ effectiveDate: string; amount: number }>;
+};
+
+export type FamilyPensionChange = {
+  effectiveDate: Field<string>;
+  amount: Field<string>;
+};
+
 export type DrCalculatorFormState = {
   pensionType: Field<'service' | 'family' | ''>;
   basicPension: Field<string>;
@@ -43,10 +72,12 @@ export type DrCalculatorFormState = {
   commutation: Field<string>;
   familyPensionPeriod: Field<'before' | 'after' | ''>;
   familyPensionDate: Field<string>;
-  familyPension: Field<string>;
+  familyPensionStartingAmount: Field<string>;
+  familyPensionChanges: FamilyPensionChange[];
   dec2026: PensionPeriodResult | null;
   jan2027: Jan2027PensionResult | null;
   arrearsBreakdown: ArrearsBreakdown | null;
+  arrearsByFinancialYear: FinancialYearArrears[] | null;
   yearOptions: Array<string>;
   drCalculated: boolean;
 };
@@ -81,9 +112,28 @@ export type FamilyPensionDateChangedAction = {
   payload: string;
 };
 
-export type FamilyPensionChangedAction = {
-  type: 'family_pension_changed';
+export type FamilyPensionStartingAmountChangedAction = {
+  type: 'family_pension_starting_amount_changed';
   payload: string;
+};
+
+export type FamilyPensionChangeAddedAction = {
+  type: 'family_pension_change_added';
+};
+
+export type FamilyPensionChangeRemovedAction = {
+  type: 'family_pension_change_removed';
+  payload: number;
+};
+
+export type FamilyPensionChangeDateChangedAction = {
+  type: 'family_pension_change_date_changed';
+  payload: { index: number; value: string };
+};
+
+export type FamilyPensionChangeAmountChangedAction = {
+  type: 'family_pension_change_amount_changed';
+  payload: { index: number; value: string };
 };
 
 export type ResetAction = {
@@ -97,5 +147,9 @@ export type DrActionPayLoad =
   | RetirementYearChangedAction
   | FamilyPensionPeriodChangedAction
   | FamilyPensionDateChangedAction
-  | FamilyPensionChangedAction
+  | FamilyPensionStartingAmountChangedAction
+  | FamilyPensionChangeAddedAction
+  | FamilyPensionChangeRemovedAction
+  | FamilyPensionChangeDateChangedAction
+  | FamilyPensionChangeAmountChangedAction
   | ResetAction;

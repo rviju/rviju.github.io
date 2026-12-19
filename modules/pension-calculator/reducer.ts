@@ -1,6 +1,7 @@
 import { useReducer } from 'react';
 import {
   calculateArrears,
+  calculateArrearsByFinancialYear,
   calculateArrearsWithFamilyPension,
   calculateDec2026Pension,
   calculateJan2027Pension,
@@ -10,9 +11,15 @@ import {
   CommutationChangedAction,
   DrActionPayLoad,
   DrCalculatorFormState,
-  FamilyPensionChangedAction,
+  FamilyPensionChange,
+  FamilyPensionChangeAddedAction,
+  FamilyPensionChangeAmountChangedAction,
+  FamilyPensionChangeDateChangedAction,
+  FamilyPensionChangeRemovedAction,
   FamilyPensionDateChangedAction,
   FamilyPensionPeriodChangedAction,
+  FamilyPensionStartingAmountChangedAction,
+  Field,
   FieldValidation,
   PensionTypeChangedAction,
   ResetAction,
@@ -49,8 +56,34 @@ export function createFamilyPensionDateChangedAction(
   return { type: 'family_pension_date_changed', payload: value };
 }
 
-export function createFamilyPensionChangedAction(value: string): FamilyPensionChangedAction {
-  return { type: 'family_pension_changed', payload: value };
+export function createFamilyPensionStartingAmountChangedAction(
+  value: string
+): FamilyPensionStartingAmountChangedAction {
+  return { type: 'family_pension_starting_amount_changed', payload: value };
+}
+
+export function createFamilyPensionChangeAddedAction(): FamilyPensionChangeAddedAction {
+  return { type: 'family_pension_change_added' };
+}
+
+export function createFamilyPensionChangeRemovedAction(
+  index: number
+): FamilyPensionChangeRemovedAction {
+  return { type: 'family_pension_change_removed', payload: index };
+}
+
+export function createFamilyPensionChangeDateChangedAction(
+  index: number,
+  value: string
+): FamilyPensionChangeDateChangedAction {
+  return { type: 'family_pension_change_date_changed', payload: { index, value } };
+}
+
+export function createFamilyPensionChangeAmountChangedAction(
+  index: number,
+  value: string
+): FamilyPensionChangeAmountChangedAction {
+  return { type: 'family_pension_change_amount_changed', payload: { index, value } };
 }
 
 export function createResetAction(): ResetAction {
@@ -61,31 +94,81 @@ const ValidationSuccess: FieldValidation = {
   isValid: true,
 };
 
-function numberChanged(payload: string, fieldName: string) {
-  let isInValid: FieldValidation = null;
-  const value = parseInt(payload, 10);
-  isInValid =
-    !isInValid && isNaN(value)
-      ? { isValid: false, error: `${fieldName} should be a valid number` }
-      : isInValid;
+const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-  isInValid =
-    !isInValid && payload.length > 7
-      ? { isValid: false, error: `We support ${fieldName} less than 99 Lakhs only` }
-      : isInValid;
-  return { value: payload, ...(isInValid ?? ValidationSuccess) };
+function numberChanged(payload: string, fieldName: string): Field<string> {
+  const value = Number(payload);
+  let validation: FieldValidation;
+
+  if (payload.trim() === '' || !Number.isFinite(value)) {
+    validation = { isValid: false, error: `${fieldName} should be a valid number` };
+  } else if (value < 0) {
+    validation = { isValid: false, error: `${fieldName} cannot be negative` };
+  } else if (payload.length > 7) {
+    validation = { isValid: false, error: `We support ${fieldName} less than 99 Lakhs only` };
+  } else {
+    validation = ValidationSuccess;
+  }
+
+  return { value: payload, ...validation };
 }
 
-function basicPensionChanged(action: BasicPensionChangedAction): Partial<DrCalculatorFormState> {
-  return { basicPension: numberChanged(action.payload, 'Basic Pension') };
+function emptyFamilyPensionChange(): FamilyPensionChange {
+  return {
+    effectiveDate: { value: '', isValid: false, error: 'Select an effective month' },
+    amount: { value: '', isValid: false, error: 'Family pension should be a valid number' },
+  };
 }
 
-function deductionsChanged(action: CommutationChangedAction): Partial<DrCalculatorFormState> {
-  return { commutation: numberChanged(action.payload, 'Commuted Portion') };
+function dateChanged(value: string): Field<string> {
+  return {
+    value,
+    ...(YEAR_MONTH_PATTERN.test(value) && value >= '2019-04' && value <= '2026-12'
+      ? ValidationSuccess
+      : { isValid: false, error: 'Select a month between April 2019 and December 2026' }),
+  };
 }
 
-function familyPensionChanged(action: FamilyPensionChangedAction): Partial<DrCalculatorFormState> {
-  return { familyPension: numberChanged(action.payload, 'Family Pension') };
+function validateFamilyPensionChanges(
+  changes: FamilyPensionChange[],
+  period: DrCalculatorFormState['familyPensionPeriod']['value'],
+  transitionDate: string
+): FamilyPensionChange[] {
+  const startingDate = period === 'after' ? transitionDate : '2019-03';
+  let previousDate = startingDate;
+
+  return changes.map((change) => {
+    const date = change.effectiveDate.value;
+    let effectiveDate: Field<string>;
+
+    if (!YEAR_MONTH_PATTERN.test(date) || date < '2019-04' || date > '2026-12') {
+      effectiveDate = {
+        value: date,
+        isValid: false,
+        error: 'Select a month between April 2019 and December 2026',
+      };
+    } else if (startingDate && date <= startingDate) {
+      effectiveDate = {
+        value: date,
+        isValid: false,
+        error: 'The change must be after the family pension starting month',
+      };
+    } else if (date <= previousDate) {
+      effectiveDate = {
+        value: date,
+        isValid: false,
+        error: 'Enter changes in chronological order',
+      };
+    } else {
+      effectiveDate = { value: date, ...ValidationSuccess };
+      previousDate = date;
+    }
+
+    return {
+      effectiveDate,
+      amount: numberChanged(change.amount.value, 'Family pension'),
+    };
+  });
 }
 
 const clericalYearOption = [
@@ -106,10 +189,12 @@ export const initialDrCalculatorFormState: DrCalculatorFormState = {
   commutation: { value: '0', isValid: true },
   familyPensionPeriod: { value: '', isValid: false, error: '' },
   familyPensionDate: { value: '', isValid: false, error: '' },
-  familyPension: { value: '', isValid: false, error: '' },
+  familyPensionStartingAmount: { value: '', isValid: false, error: '' },
+  familyPensionChanges: [],
   dec2026: null,
   jan2027: null,
   arrearsBreakdown: null,
+  arrearsByFinancialYear: null,
   yearOptions: clericalYearOption,
   drCalculated: false,
 };
@@ -134,17 +219,24 @@ export function DrCalculatorFormReducer(
               commutation: { value: '0', isValid: true },
               familyPensionPeriod: { value: '', isValid: false, error: '' },
               familyPensionDate: { value: '', isValid: false, error: '' },
-              familyPension: { value: '', isValid: false, error: '' },
+              familyPensionStartingAmount: { value: '', isValid: false, error: '' },
+              familyPensionChanges: [],
             };
       break;
     case 'basic_pension_changed':
-      returnState = { ...state, ...basicPensionChanged(action) };
+      returnState = {
+        ...state,
+        basicPension: numberChanged(action.payload, 'Basic Pension'),
+      };
       break;
     case 'retirement_year_changed':
       returnState = { ...state, retirementYearIndex: action.payload.retirementYearIndex };
       break;
     case 'commutation_changed':
-      returnState = { ...state, ...deductionsChanged(action) };
+      returnState = {
+        ...state,
+        commutation: numberChanged(action.payload, 'Commuted Portion'),
+      };
       break;
     case 'family_pension_period_changed':
       returnState = {
@@ -155,22 +247,55 @@ export function DrCalculatorFormReducer(
         },
         basicPension: { value: '', isValid: false, error: '' },
         familyPensionDate: { value: '', isValid: false, error: '' },
-        familyPension: { value: '', isValid: false, error: '' },
+        familyPensionStartingAmount: { value: '', isValid: false, error: '' },
+        familyPensionChanges: [],
       };
       break;
     case 'family_pension_date_changed':
+      returnState = { ...state, familyPensionDate: dateChanged(action.payload) };
+      break;
+    case 'family_pension_starting_amount_changed':
       returnState = {
         ...state,
-        familyPensionDate: {
-          value: action.payload,
-          ...(action.payload >= '2019-04' && action.payload <= '2026-12'
-            ? ValidationSuccess
-            : { isValid: false, error: 'Select a month between April 2019 and December 2026' }),
-        },
+        familyPensionStartingAmount: numberChanged(action.payload, 'Family pension'),
       };
       break;
-    case 'family_pension_changed':
-      returnState = { ...state, ...familyPensionChanged(action) };
+    case 'family_pension_change_added':
+      returnState = {
+        ...state,
+        familyPensionChanges: [...state.familyPensionChanges, emptyFamilyPensionChange()],
+      };
+      break;
+    case 'family_pension_change_removed':
+      returnState = {
+        ...state,
+        familyPensionChanges: state.familyPensionChanges.filter(
+          (_, index) => index !== action.payload
+        ),
+      };
+      break;
+    case 'family_pension_change_date_changed':
+      returnState = {
+        ...state,
+        familyPensionChanges: state.familyPensionChanges.map((change, index) =>
+          index === action.payload.index
+            ? {
+                ...change,
+                effectiveDate: { value: action.payload.value, isValid: false, error: '' },
+              }
+            : change
+        ),
+      };
+      break;
+    case 'family_pension_change_amount_changed':
+      returnState = {
+        ...state,
+        familyPensionChanges: state.familyPensionChanges.map((change, index) =>
+          index === action.payload.index
+            ? { ...change, amount: numberChanged(action.payload.value, 'Family pension') }
+            : change
+        ),
+      };
       break;
     case 'reset':
       returnState = { ...initialDrCalculatorFormState };
@@ -185,59 +310,97 @@ export const useDrReducer = () => useReducer(DrCalculatorFormReducer, initialDrC
 function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
   const isFamilyPension = state.pensionType.value === 'family';
   const hasPost2019FamilyPension = isFamilyPension && state.familyPensionPeriod.value === 'after';
+  const familyPensionChanges = validateFamilyPensionChanges(
+    state.familyPensionChanges,
+    state.familyPensionPeriod.value,
+    state.familyPensionDate.value
+  );
+  const validatedState = { ...state, familyPensionChanges };
   const familyPensionInputsValid =
     state.pensionType.isValid &&
     (!isFamilyPension ||
       (state.familyPensionPeriod.isValid &&
-        (!hasPost2019FamilyPension ||
-          (state.familyPensionDate.isValid && state.familyPension.isValid))));
+        state.familyPensionStartingAmount.isValid &&
+        familyPensionChanges.every(
+          (change) => change.effectiveDate.isValid && change.amount.isValid
+        ) &&
+        (!hasPost2019FamilyPension || state.familyPensionDate.isValid)));
+  const basicPensionRequired = state.pensionType.value === 'service' || hasPost2019FamilyPension;
+
   if (
-    state.basicPension.isValid &&
+    (!basicPensionRequired || state.basicPension.isValid) &&
     (isFamilyPension || state.commutation.isValid) &&
     familyPensionInputsValid
   ) {
-    const calculationPension = parseInt(
-      hasPost2019FamilyPension ? state.familyPension.value : state.basicPension.value,
-      10
-    );
+    const currentPension = isFamilyPension
+      ? parseInt(
+          familyPensionChanges.length
+            ? familyPensionChanges[familyPensionChanges.length - 1].amount.value
+            : state.familyPensionStartingAmount.value,
+          10
+        )
+      : parseInt(state.basicPension.value, 10);
     const commutation = isFamilyPension ? 0 : parseInt(state.commutation.value, 10);
     const dec2026Pension = calculateDec2026Pension(
       state.retirementYearIndex,
-      calculationPension,
+      currentPension,
       commutation
     );
     const jan2027Pension = calculateJan2027Pension(
       state.retirementYearIndex,
-      calculationPension,
+      currentPension,
       commutation
     );
-    const arrearsBreakdown = hasPost2019FamilyPension
+    const arrearsBreakdown = isFamilyPension
       ? calculateArrearsWithFamilyPension(
           state.retirementYearIndex,
-          parseInt(state.basicPension.value, 10),
-          calculationPension,
-          state.familyPensionDate.value
+          hasPost2019FamilyPension ? parseInt(state.basicPension.value, 10) : currentPension,
+          parseInt(state.familyPensionStartingAmount.value, 10),
+          hasPost2019FamilyPension ? state.familyPensionDate.value : null,
+          familyPensionChanges.map((change) => ({
+            effectiveDate: change.effectiveDate.value,
+            amount: parseInt(change.amount.value, 10),
+          }))
         )
       : null;
-    const arrears = hasPost2019FamilyPension
+    const arrears = isFamilyPension
       ? arrearsBreakdown.beforeFamilyPension + arrearsBreakdown.afterFamilyPension
-      : calculateArrears(state.retirementYearIndex, calculationPension);
+      : calculateArrears(state.retirementYearIndex, currentPension);
+    const arrearsByFinancialYear = calculateArrearsByFinancialYear(
+      state.retirementYearIndex,
+      isFamilyPension && hasPost2019FamilyPension
+        ? parseInt(state.basicPension.value, 10)
+        : currentPension,
+      isFamilyPension
+        ? {
+            startingAmount: parseInt(state.familyPensionStartingAmount.value, 10),
+            transitionDate: hasPost2019FamilyPension ? state.familyPensionDate.value : null,
+            changes: familyPensionChanges.map((change) => ({
+              effectiveDate: change.effectiveDate.value,
+              amount: parseInt(change.amount.value, 10),
+            })),
+          }
+        : undefined
+    );
+
     return {
-      ...state,
+      ...validatedState,
       drCalculated: true,
       dec2026: dec2026Pension,
       jan2027: {
         ...jan2027Pension,
         arrears,
       },
-      arrearsBreakdown,
+      arrearsBreakdown: isFamilyPension && hasPost2019FamilyPension ? arrearsBreakdown : null,
+      arrearsByFinancialYear,
     };
   }
   return {
-    ...state,
+    ...validatedState,
     drCalculated: false,
     dec2026: null,
     jan2027: null,
     arrearsBreakdown: null,
+    arrearsByFinancialYear: null,
   };
 }

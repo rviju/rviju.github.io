@@ -1,9 +1,12 @@
 import {
   createBasicPensionChangedAction,
   createCommutationChangedAction,
-  createFamilyPensionChangedAction,
+  createFamilyPensionChangeAddedAction,
+  createFamilyPensionChangeAmountChangedAction,
+  createFamilyPensionChangeDateChangedAction,
   createFamilyPensionDateChangedAction,
   createFamilyPensionPeriodChangedAction,
+  createFamilyPensionStartingAmountChangedAction,
   createPensionTypeChangedAction,
   DrCalculatorFormReducer,
   initialDrCalculatorFormState,
@@ -26,11 +29,11 @@ describe('DR calculator pension input flow', () => {
     expect(state.dec2026.netPension).toBe(state.dec2026.grossPension - 500);
   });
 
-  it('calculates pre-March-2019 family pension without commutation or transition details', () => {
+  it('calculates pre-March-2019 family pension from its March 2019 amount', () => {
     let state = initialDrCalculatorFormState;
     state = DrCalculatorFormReducer(state, createPensionTypeChangedAction('family'));
     state = DrCalculatorFormReducer(state, createFamilyPensionPeriodChangedAction('before'));
-    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionStartingAmountChangedAction('10000'));
 
     expect(state.drCalculated).toBe(true);
     expect(state.dec2026.basicPension).toBe(10000);
@@ -38,20 +41,47 @@ describe('DR calculator pension input flow', () => {
     expect(state.arrearsBreakdown).toBeNull();
   });
 
-  it('requires retirement pension, move date, and present family pension after March 2019', () => {
+  it('uses the latest family-pension change amount for projection and arrears', () => {
     let state = initialDrCalculatorFormState;
     state = DrCalculatorFormReducer(state, createPensionTypeChangedAction('family'));
     state = DrCalculatorFormReducer(state, createFamilyPensionPeriodChangedAction('after'));
-    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
-    expect(state.drCalculated).toBe(false);
-
     state = DrCalculatorFormReducer(state, createFamilyPensionDateChangedAction('2020-05'));
-    expect(state.drCalculated).toBe(false);
-
-    state = DrCalculatorFormReducer(state, createFamilyPensionChangedAction('8000'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionStartingAmountChangedAction('8000'));
+    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
     expect(state.drCalculated).toBe(true);
-    expect(state.dec2026.basicPension).toBe(8000);
-    expect(state.dec2026.netPension).toBe(state.dec2026.grossPension);
+
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAddedAction());
+    expect(state.drCalculated).toBe(false);
+    state = DrCalculatorFormReducer(
+      state,
+      createFamilyPensionChangeDateChangedAction(0, '2022-01')
+    );
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAmountChangedAction(0, '7000'));
+
+    expect(state.drCalculated).toBe(true);
+    expect(state.dec2026.basicPension).toBe(7000);
     expect(state.arrearsBreakdown).not.toBeNull();
+  });
+
+  it('rejects change events that are not later than the previous event', () => {
+    let state = initialDrCalculatorFormState;
+    state = DrCalculatorFormReducer(state, createPensionTypeChangedAction('family'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionPeriodChangedAction('before'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionStartingAmountChangedAction('10000'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAddedAction());
+    state = DrCalculatorFormReducer(
+      state,
+      createFamilyPensionChangeDateChangedAction(0, '2022-01')
+    );
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAmountChangedAction(0, '9000'));
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAddedAction());
+    state = DrCalculatorFormReducer(
+      state,
+      createFamilyPensionChangeDateChangedAction(1, '2021-12')
+    );
+    state = DrCalculatorFormReducer(state, createFamilyPensionChangeAmountChangedAction(1, '8000'));
+
+    expect(state.drCalculated).toBe(false);
+    expect(state.familyPensionChanges[1].effectiveDate.isValid).toBe(false);
   });
 });

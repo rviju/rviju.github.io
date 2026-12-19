@@ -1,5 +1,10 @@
 import Big from 'big.js';
-import { DrTableRowType, PensionPeriodResult } from './types';
+import {
+  DrTableRowType,
+  FamilyPensionArrearsInputs,
+  FinancialYearArrears,
+  PensionPeriodResult,
+} from './types';
 
 /**
  * Legacy public API dateIndex values are stable numeric identifiers for BPS
@@ -585,31 +590,113 @@ function calculateArrears(dateIndex: number, basicPension: number) {
   return Number(arrears.toFixed(2, Big.round));
 }
 
+function getFamilyPensionArrearsSegments(
+  basicPension: number,
+  startingFamilyPension: number,
+  transitionDate: string | null,
+  changes: FamilyPensionArrearsInputs['changes']
+) {
+  assertNonNegativeAmount(basicPension, 'Basic pension');
+  assertNonNegativeAmount(startingFamilyPension, 'Family pension');
+
+  const startingMonth = transitionDate
+    ? (() => {
+        if (!YEAR_MONTH_PATTERN.test(transitionDate)) {
+          throw new RangeError(`Family-pension transition date must be YYYY-MM: ${transitionDate}`);
+        }
+        const [year, month] = transitionDate.split('-').map(Number);
+        const monthIndex = toMonthIndex(year, month);
+        if (monthIndex <= mar2019Month || monthIndex > dec2026Month) {
+          throw new RangeError(`Unsupported family-pension transition month: ${transitionDate}`);
+        }
+        return monthIndex;
+      })()
+    : mar2019Month;
+
+  const segments: Array<{
+    startMonth: number;
+    endMonth: number;
+    pension: number;
+    isBasicPension: boolean;
+  }> = [];
+  if (startingMonth > mar2019Month) {
+    segments.push({
+      startMonth: mar2019Month,
+      endMonth: startingMonth - 1,
+      pension: basicPension,
+      isBasicPension: true,
+    });
+  }
+
+  let previousMonth = startingMonth;
+  let segmentStart = startingMonth;
+  let segmentPension = startingFamilyPension;
+  for (const change of changes) {
+    assertNonNegativeAmount(change.amount, 'Family pension');
+    if (!YEAR_MONTH_PATTERN.test(change.effectiveDate)) {
+      throw new RangeError(`Family-pension change date must be YYYY-MM: ${change.effectiveDate}`);
+    }
+
+    const [year, month] = change.effectiveDate.split('-').map(Number);
+    const changeMonth = toMonthIndex(year, month);
+    if (
+      changeMonth <= previousMonth ||
+      changeMonth > dec2026Month ||
+      changeMonth < mar2019Month + 1
+    ) {
+      throw new RangeError(`Unsupported family-pension change month: ${change.effectiveDate}`);
+    }
+    segments.push({
+      startMonth: segmentStart,
+      endMonth: changeMonth - 1,
+      pension: segmentPension,
+      isBasicPension: false,
+    });
+    previousMonth = changeMonth;
+    segmentStart = changeMonth;
+    segmentPension = change.amount;
+  }
+
+  segments.push({
+    startMonth: segmentStart,
+    endMonth: dec2026Month,
+    pension: segmentPension,
+    isBasicPension: false,
+  });
+  return segments;
+}
+
 function calculateArrearsWithFamilyPension(
   dateIndex: number,
   basicPension: number,
-  familyPension: number,
-  transitionDate: string
+  startingFamilyPension: number,
+  transitionDate: string | null,
+  changes: FamilyPensionArrearsInputs['changes']
 ) {
-  assertNonNegativeAmount(basicPension, 'Basic pension');
-  assertNonNegativeAmount(familyPension, 'Family pension');
-  if (!YEAR_MONTH_PATTERN.test(transitionDate)) {
-    throw new RangeError(`Family-pension transition date must be YYYY-MM: ${transitionDate}`);
-  }
-
-  const [year, month] = transitionDate.split('-').map(Number);
-  const transitionMonth = toMonthIndex(year, month);
-  if (transitionMonth <= mar2019Month || transitionMonth > dec2026Month) {
-    throw new RangeError(`Unsupported family-pension transition month: ${transitionDate}`);
-  }
-
-  const before = calculateArrearsForRange(
-    dateIndex,
+  const segments = getFamilyPensionArrearsSegments(
     basicPension,
-    mar2019Month,
-    transitionMonth - 1
+    startingFamilyPension,
+    transitionDate,
+    changes
   );
-  const after = calculateArrearsForRange(dateIndex, familyPension, transitionMonth, dec2026Month);
+  const before = segments
+    .filter((segment) => segment.isBasicPension)
+    .reduce(
+      (total, segment) =>
+        total.plus(
+          calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
+        ),
+      Big(0)
+    );
+  const after = segments
+    .filter((segment) => !segment.isBasicPension)
+    .reduce(
+      (total, segment) =>
+        total.plus(
+          calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
+        ),
+      Big(0)
+    );
   const roundedBefore = Number(before.toFixed(2, Big.round));
   const roundedTotal = Number(before.plus(after).toFixed(2, Big.round));
 
@@ -619,8 +706,81 @@ function calculateArrearsWithFamilyPension(
   };
 }
 
+function calculateArrearsByFinancialYear(
+  dateIndex: number,
+  basicPension: number,
+  familyPension?: FamilyPensionArrearsInputs
+): FinancialYearArrears[] {
+  const segments = familyPension
+    ? getFamilyPensionArrearsSegments(
+        basicPension,
+        familyPension.startingAmount,
+        familyPension.transitionDate,
+        familyPension.changes
+      )
+    : [
+        {
+          startMonth: mar2019Month,
+          endMonth: dec2026Month,
+          pension: basicPension,
+          isBasicPension: true,
+        },
+      ];
+  if (!familyPension) assertNonNegativeAmount(basicPension, 'Basic pension');
+
+  const total = segments.reduce(
+    (sum, segment) =>
+      sum.plus(
+        calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
+      ),
+    Big(0)
+  );
+
+  const financialYears: FinancialYearArrears[] = [];
+  for (let year = 2018; year <= 2026; year += 1) {
+    const yearStart = Math.max(mar2019Month, toMonthIndex(year, 4));
+    const yearEnd = Math.min(dec2026Month, toMonthIndex(year + 1, 3));
+    const calculateAmountForSegments = (isBasicPension: boolean) =>
+      segments
+        .filter((segment) => segment.isBasicPension === isBasicPension)
+        .reduce((sum, segment) => {
+          const startMonth = Math.max(yearStart, segment.startMonth);
+          const endMonth = Math.min(yearEnd, segment.endMonth);
+          return startMonth <= endMonth
+            ? sum.plus(calculateArrearsForRange(dateIndex, segment.pension, startMonth, endMonth))
+            : sum;
+        }, Big(0));
+    const servicePensionArrears = Number(calculateAmountForSegments(true).toFixed(2, Big.round));
+    const amount = calculateAmountForSegments(true).plus(calculateAmountForSegments(false));
+    const arrears = Number(amount.toFixed(2, Big.round));
+    financialYears.push({
+      financialYear: `${year}-${String(year + 1).slice(-2)}`,
+      arrears,
+      servicePensionArrears,
+      familyPensionArrears: Number((arrears - servicePensionArrears).toFixed(2)),
+    });
+  }
+
+  const roundedTotal = Number(total.toFixed(2, Big.round));
+  const roundedYearTotal = financialYears.reduce((sum, year) => sum + year.arrears, 0);
+  const lastYear = financialYears[financialYears.length - 1];
+  const roundingAdjustment = Number((roundedTotal - roundedYearTotal).toFixed(2));
+  lastYear.arrears = Number((lastYear.arrears + roundingAdjustment).toFixed(2));
+  if (segments.some((segment) => !segment.isBasicPension)) {
+    lastYear.familyPensionArrears = Number(
+      (lastYear.familyPensionArrears + roundingAdjustment).toFixed(2)
+    );
+  } else {
+    lastYear.servicePensionArrears = Number(
+      (lastYear.servicePensionArrears + roundingAdjustment).toFixed(2)
+    );
+  }
+  return financialYears;
+}
+
 export {
   calculateArrears,
+  calculateArrearsByFinancialYear,
   calculateArrearsWithFamilyPension,
   calculateDec2026Pension,
   calculateJan2027Pension,

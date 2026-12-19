@@ -1,5 +1,6 @@
 import {
   calculateArrears,
+  calculateArrearsByFinancialYear,
   calculateArrearsWithFamilyPension,
   calculateDec2026Pension,
   calculateJan2027Pension,
@@ -440,7 +441,7 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
   });
 
   it('returns nil arrears for 12th BPS retirees with family pension', () => {
-    expect(calculateArrearsWithFamilyPension(8, 1000, 750, '2020-04')).toEqual({
+    expect(calculateArrearsWithFamilyPension(8, 1000, 750, '2020-04', [])).toEqual({
       beforeFamilyPension: 0,
       afterFamilyPension: 0,
     });
@@ -451,7 +452,7 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
   });
 
   it('splits arrears at the transition month and uses the family pension only after it', () => {
-    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04');
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04', []);
 
     expect(breakdown).toEqual({
       beforeFamilyPension: 200699.97,
@@ -460,7 +461,7 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
   });
 
   it('preserves the existing arrears total if the family pension equals the basic pension', () => {
-    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 1200, '2020-04');
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 1200, '2020-04', []);
 
     expect(breakdown.beforeFamilyPension + breakdown.afterFamilyPension).toBeCloseTo(
       calculateArrears(1, 1200),
@@ -469,8 +470,54 @@ describe('DR Calculator arrears projection through Dec 2026', () => {
   });
 
   it('rejects transition months outside April 2019 through December 2026', () => {
-    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2019-03')).toThrow(RangeError);
-    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2027-01')).toThrow(RangeError);
+    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2019-03', [])).toThrow(
+      RangeError
+    );
+    expect(() => calculateArrearsWithFamilyPension(1, 1200, 900, '2027-01', [])).toThrow(
+      RangeError
+    );
+  });
+
+  it('applies each dated family-pension amount only from its effective month', () => {
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04', [
+      { effectiveDate: '2021-01', amount: 800 },
+      { effectiveDate: '2023-02', amount: 700 },
+    ]);
+
+    expect(breakdown.beforeFamilyPension).toBe(200699.97);
+    expect(breakdown.afterFamilyPension).toBe(831720.73);
+  });
+
+  it('calculates arrears when family pension increases and later decreases', () => {
+    const breakdown = calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04', [
+      { effectiveDate: '2021-01', amount: 1100 },
+      { effectiveDate: '2023-02', amount: 750 },
+    ]);
+
+    expect(breakdown).toEqual({
+      beforeFamilyPension: 200699.97,
+      afterFamilyPension: 960321.35,
+    });
+  });
+
+  it('uses the Mar 2019 family pension as the arrears baseline when it started earlier', () => {
+    expect(calculateArrearsWithFamilyPension(1, 900, 900, null, [])).toEqual({
+      beforeFamilyPension: 0,
+      afterFamilyPension: calculateArrears(1, 900),
+    });
+  });
+
+  it('rejects family-pension change dates outside the supported chronology', () => {
+    expect(() =>
+      calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04', [
+        { effectiveDate: '2020-04', amount: 800 },
+      ])
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateArrearsWithFamilyPension(1, 1200, 900, '2020-04', [
+        { effectiveDate: '2019-03', amount: 800 },
+      ])
+    ).toThrow(RangeError);
   });
 });
 
@@ -538,4 +585,59 @@ describe('DR Calculator selected test data', () => {
       expect(Math.abs(calculated - arrears)).toBeLessThanOrEqual(250);
     }
   );
+});
+
+describe('Arrears by financial year', () => {
+  it('covers partial FYs and reconciles annual totals with service arrears', () => {
+    const annualArrears = calculateArrearsByFinancialYear(1, 1200);
+
+    expect(annualArrears[0].financialYear).toBe('2018-19');
+    expect(annualArrears[annualArrears.length - 1].financialYear).toBe('2026-27');
+    expect(annualArrears).toHaveLength(9);
+    expect(annualArrears.reduce((sum, year) => sum + year.arrears, 0)).toBe(
+      calculateArrears(1, 1200)
+    );
+    expect(annualArrears.every((year) => year.familyPensionArrears === 0)).toBe(true);
+    expect(annualArrears.every((year) => year.servicePensionArrears === year.arrears)).toBe(true);
+  });
+
+  it('applies family-pension transitions and amount changes within their financial years', () => {
+    const familyInputs = {
+      startingAmount: 900,
+      transitionDate: '2020-10',
+      changes: [{ effectiveDate: '2022-01', amount: 800 }],
+    };
+    const annualArrears = calculateArrearsByFinancialYear(1, 1200, familyInputs);
+    const breakdown = calculateArrearsWithFamilyPension(
+      1,
+      1200,
+      familyInputs.startingAmount,
+      familyInputs.transitionDate,
+      familyInputs.changes
+    );
+
+    expect(annualArrears.find((year) => year.financialYear === '2019-20').arrears).toBeGreaterThan(
+      0
+    );
+    expect(annualArrears.reduce((sum, year) => sum + year.arrears, 0)).toBeCloseTo(
+      breakdown.beforeFamilyPension + breakdown.afterFamilyPension,
+      2
+    );
+    const serviceYear = annualArrears.find((year) => year.financialYear === '2019-20');
+    const familyYear = annualArrears.find((year) => year.financialYear === '2020-21');
+    expect(serviceYear.servicePensionArrears).toBeGreaterThan(0);
+    expect(serviceYear.familyPensionArrears).toBe(0);
+    expect(familyYear.servicePensionArrears).toBeGreaterThan(0);
+    expect(familyYear.familyPensionArrears).toBeGreaterThan(0);
+    expect(familyYear.servicePensionArrears + familyYear.familyPensionArrears).toBeCloseTo(
+      familyYear.arrears,
+      2
+    );
+    expect(
+      annualArrears.every(
+        (year) =>
+          Math.abs(year.servicePensionArrears + year.familyPensionArrears - year.arrears) < 0.005
+      )
+    ).toBe(true);
+  });
 });

@@ -206,8 +206,7 @@ article,
   .article-actions,
   nav,
   .site-header,
-  .site-footer,
-  .print\\:hidden {
+  .site-footer {
     display: none !important;
   }
   .knowledge-article,
