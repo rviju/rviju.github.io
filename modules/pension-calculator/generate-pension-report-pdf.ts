@@ -117,6 +117,14 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
 
   if (options.reportInputs.pensionType === 'service') {
     inputFields.push(
+      [
+        'Retired as',
+        {
+          officer: 'Retired Officer',
+          awardStaff: 'Retired Award Staff',
+          '': 'Not selected',
+        }[options.reportInputs.retirementCategory],
+      ],
       ['Staff pension at retirement', formatCurrency(Number(options.reportInputs.basicPension))],
       ['Monthly commutation deduction', formatCurrency(Number(options.reportInputs.commutation))]
     );

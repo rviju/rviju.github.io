@@ -9,6 +9,7 @@ import { FamilyPensionFrame } from './components/FamilyPensionFrame';
 import { FamilyPensionHistoryFrame } from './components/FamilyPensionHistoryFrame';
 import { PensionTypeFrame } from './components/PensionTypeFrame';
 import { Result } from './components/Result';
+import { RetirementCategoryFrame } from './components/RetirementCategoryFrame';
 import { RetirementYearFrame } from './components/RetirementYearFrame';
 import { createResetAction, useDrReducer } from './reducer';
 
@@ -61,6 +62,9 @@ function DrCalculator() {
             className="text-black bg-white"
           >
             <PensionTypeFrame value={formState.pensionType} dispatch={dispatch} />
+            {formState.pensionType.value === 'service' && (
+              <RetirementCategoryFrame value={formState.retirementCategory} dispatch={dispatch} />
+            )}
             {formState.pensionType.value === 'family' && (
               <FamilyPensionFrame
                 period={formState.familyPensionPeriod}
@@ -113,6 +117,7 @@ function DrCalculator() {
               arrearsBreakdown={formState.arrearsBreakdown}
               reportInputs={{
                 pensionType: formState.pensionType.value === 'family' ? 'family' : 'service',
+                retirementCategory: formState.retirementCategory.value,
                 basicPension: formState.basicPension.value,
                 retirementPeriod: formState.yearOptions[formState.retirementYearIndex - 1],
                 commutation: formState.commutation.value,

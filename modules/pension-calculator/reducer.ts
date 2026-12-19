@@ -23,6 +23,8 @@ import {
   FieldValidation,
   PensionTypeChangedAction,
   ResetAction,
+  RetirementCategory,
+  RetirementCategoryChangedAction,
   RetirementYearChangedAction,
 } from './types';
 
@@ -34,6 +36,12 @@ export function createPensionTypeChangedAction(
   value: 'service' | 'family' | ''
 ): PensionTypeChangedAction {
   return { type: 'pension_type_changed', payload: value };
+}
+
+export function createRetirementCategoryChangedAction(
+  value: RetirementCategory
+): RetirementCategoryChangedAction {
+  return { type: 'retirement_category_changed', payload: value };
 }
 
 export function createCommutationChangedAction(value: string): CommutationChangedAction {
@@ -171,10 +179,19 @@ function validateFamilyPensionChanges(
   });
 }
 
-const clericalYearOption = [
-  'Before 01-Nov-1992',
-  'Between 01-Nov-1992 and 31-Oct-1997',
-  'Between 01-Nov-1997 and 31-Oct-2002',
+const awardStaffYearOptions = [
+  '5th BPS Period: 01.01.1986 - 31.10.1992',
+  '6th BPS Period: 01.11.1992 - 31.03.1998',
+  '7th BPS Period: 01.04.1998 - 31.10.2002',
+];
+
+const officerYearOptions = [
+  '5th BPS Period: 01.01.1986 - 30.06.1993',
+  '6th BPS Period: 01.07.1993 - 31.03.1998',
+  '7th BPS Period: 01.04.1998 - 31.10.2002',
+];
+
+const laterBpsYearOptions = [
   'Between 01-Nov-2002 and 31-Oct-2007',
   'Between 01-Nov-2007 and 31-Oct-2012',
   'Between 01-Nov-2012 and 31-Oct-2017',
@@ -182,8 +199,22 @@ const clericalYearOption = [
   'On or After 01-Nov-2022',
 ];
 
+const clericalYearOption = [
+  'Before 01-Nov-1992',
+  'Between 01-Nov-1992 and 31-Oct-1997',
+  'Between 01-Nov-1997 and 31-Oct-2002',
+  ...laterBpsYearOptions,
+];
+
+function getRetirementYearOptions(category: RetirementCategory) {
+  if (category === 'officer') return [...officerYearOptions, ...laterBpsYearOptions];
+  if (category === 'awardStaff') return [...awardStaffYearOptions, ...laterBpsYearOptions];
+  return clericalYearOption;
+}
+
 export const initialDrCalculatorFormState: DrCalculatorFormState = {
   pensionType: { value: '', isValid: false, error: '' },
+  retirementCategory: { value: '', isValid: false, error: '' },
   basicPension: { value: '', isValid: false, error: '' },
   retirementYearIndex: 1,
   commutation: { value: '0', isValid: true },
@@ -215,13 +246,26 @@ export function DrCalculatorFormReducer(
                 value: action.payload,
                 ...(action.payload ? ValidationSuccess : { isValid: false, error: '' }),
               },
+              retirementCategory: { value: '', isValid: false, error: '' },
               basicPension: { value: '', isValid: false, error: '' },
               commutation: { value: '0', isValid: true },
               familyPensionPeriod: { value: '', isValid: false, error: '' },
               familyPensionDate: { value: '', isValid: false, error: '' },
               familyPensionStartingAmount: { value: '', isValid: false, error: '' },
               familyPensionChanges: [],
+              retirementYearIndex: 1,
+              yearOptions: clericalYearOption,
             };
+      break;
+    case 'retirement_category_changed':
+      returnState = {
+        ...state,
+        retirementCategory: {
+          value: action.payload,
+          ...(action.payload ? ValidationSuccess : { isValid: false, error: '' }),
+        },
+        yearOptions: getRetirementYearOptions(action.payload),
+      };
       break;
     case 'basic_pension_changed':
       returnState = {
@@ -325,10 +369,12 @@ function computeDr(state: DrCalculatorFormState): DrCalculatorFormState {
           (change) => change.effectiveDate.isValid && change.amount.isValid
         ) &&
         (!hasPost2019FamilyPension || state.familyPensionDate.isValid)));
-  const basicPensionRequired = state.pensionType.value === 'service' || hasPost2019FamilyPension;
+  const isServicePension = state.pensionType.value === 'service';
+  const basicPensionRequired = isServicePension || hasPost2019FamilyPension;
 
   if (
     (!basicPensionRequired || state.basicPension.isValid) &&
+    (!isServicePension || state.retirementCategory.isValid) &&
     (isFamilyPension || state.commutation.isValid) &&
     familyPensionInputsValid
   ) {

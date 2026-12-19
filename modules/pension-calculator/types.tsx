@@ -45,6 +45,7 @@ export type FinancialYearArrears = {
 
 export type PensionReportInputs = {
   pensionType: 'service' | 'family';
+  retirementCategory: RetirementCategory;
   basicPension: string;
   retirementPeriod: string;
   commutation: string;
@@ -53,6 +54,8 @@ export type PensionReportInputs = {
   familyPensionStartingAmount: string;
   familyPensionChanges: Array<{ effectiveDate: string; amount: string }>;
 };
+
+export type RetirementCategory = 'officer' | 'awardStaff' | '';
 
 export type FamilyPensionArrearsInputs = {
   startingAmount: number;
@@ -67,6 +70,7 @@ export type FamilyPensionChange = {
 
 export type DrCalculatorFormState = {
   pensionType: Field<'service' | 'family' | ''>;
+  retirementCategory: Field<RetirementCategory>;
   basicPension: Field<string>;
   retirementYearIndex: number;
   commutation: Field<string>;
@@ -85,6 +89,11 @@ export type DrCalculatorFormState = {
 export type PensionTypeChangedAction = {
   type: 'pension_type_changed';
   payload: 'service' | 'family' | '';
+};
+
+export type RetirementCategoryChangedAction = {
+  type: 'retirement_category_changed';
+  payload: RetirementCategory;
 };
 
 export type BasicPensionChangedAction = {
@@ -142,6 +151,7 @@ export type ResetAction = {
 
 export type DrActionPayLoad =
   | PensionTypeChangedAction
+  | RetirementCategoryChangedAction
   | BasicPensionChangedAction
   | CommutationChangedAction
   | RetirementYearChangedAction

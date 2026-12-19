@@ -39,6 +39,7 @@ describe('pension report PDF', () => {
         })),
         reportInputs: {
           pensionType: 'family',
+          retirementCategory: '',
           basicPension: '25000',
           retirementPeriod: 'Between 01-Nov-2017 and 31-Oct-2022',
           commutation: '0',
@@ -64,4 +65,57 @@ describe('pension report PDF', () => {
       'independent educational resource by Vijayaraghavan R'
     );
   });
+
+  it.each([
+    ['officer', 'Retired Officer', '5th BPS Period: 01.01.1986 - 30.06.1993'],
+    ['awardStaff', 'Retired Award Staff', '5th BPS Period: 01.01.1986 - 31.10.1992'],
+  ] as const)(
+    'includes the %s category and BPS period in a service-pension PDF',
+    (retirementCategory, categoryLabel, retirementPeriod) => {
+      const pdf = createPensionReportPdf(
+        {
+          retirementYear: retirementPeriod,
+          commutation: 0,
+          isFamilyPension: false,
+          dec2026: {
+            basicPension: 10000,
+            dearnessRelief: 0,
+            exGratia: 0,
+            additionalExgratia: 0,
+            grossPension: 10000,
+            netPension: 10000,
+          },
+          jan2027: {
+            basicPension: 11000,
+            dearnessRelief: 0,
+            exGratia: 0,
+            additionalExgratia: 0,
+            grossPension: 11000,
+            netPension: 11000,
+            arrears: 0,
+          },
+          arrears: 0,
+          arrearsBreakdown: null,
+          arrearsByFinancialYear: [],
+          reportInputs: {
+            pensionType: 'service',
+            retirementCategory,
+            basicPension: '10000',
+            retirementPeriod,
+            commutation: '0',
+            familyPensionPeriod: '',
+            familyPensionDate: '',
+            familyPensionStartingAmount: '',
+            familyPensionChanges: [],
+          },
+          transitionDate: '',
+        },
+        new Date('2026-12-19T12:00:00.000Z')
+      );
+      const pdfText = pdf.internal.pages.flat().join('\n');
+
+      expect(pdfText).toContain(categoryLabel);
+      expect(pdfText).toContain(retirementPeriod);
+    }
+  );
 });

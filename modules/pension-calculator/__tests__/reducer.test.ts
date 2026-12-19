@@ -8,6 +8,8 @@ import {
   createFamilyPensionPeriodChangedAction,
   createFamilyPensionStartingAmountChangedAction,
   createPensionTypeChangedAction,
+  createRetirementCategoryChangedAction,
+  createRetirementYearChangedAction,
   DrCalculatorFormReducer,
   initialDrCalculatorFormState,
 } from '../reducer';
@@ -20,6 +22,7 @@ describe('DR calculator pension input flow', () => {
     state = DrCalculatorFormReducer(state, createPensionTypeChangedAction('service'));
     expect(state.drCalculated).toBe(false);
 
+    state = DrCalculatorFormReducer(state, createRetirementCategoryChangedAction('officer'));
     state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
     expect(state.drCalculated).toBe(true);
     expect(state.dec2026.netPension).toBe(state.dec2026.grossPension);
@@ -27,6 +30,26 @@ describe('DR calculator pension input flow', () => {
     state = DrCalculatorFormReducer(state, createCommutationChangedAction('500'));
     expect(state.drCalculated).toBe(true);
     expect(state.dec2026.netPension).toBe(state.dec2026.grossPension - 500);
+  });
+
+  it('uses the selected service category for BPS periods without changing the calculation index', () => {
+    let state = DrCalculatorFormReducer(
+      initialDrCalculatorFormState,
+      createPensionTypeChangedAction('service')
+    );
+    state = DrCalculatorFormReducer(state, createRetirementCategoryChangedAction('officer'));
+    state = DrCalculatorFormReducer(state, createRetirementYearChangedAction(2));
+
+    expect(state.yearOptions[1]).toBe('6th BPS Period: 01.07.1993 - 31.03.1998');
+
+    state = DrCalculatorFormReducer(state, createBasicPensionChangedAction('10000'));
+    expect(state.drCalculated).toBe(true);
+    const officerResult = state.dec2026;
+
+    state = DrCalculatorFormReducer(state, createRetirementCategoryChangedAction('awardStaff'));
+    expect(state.yearOptions[1]).toBe('6th BPS Period: 01.11.1992 - 31.03.1998');
+    expect(state.retirementYearIndex).toBe(2);
+    expect(state.dec2026).toEqual(officerResult);
   });
 
   it('calculates pre-March-2019 family pension from its March 2019 amount', () => {
