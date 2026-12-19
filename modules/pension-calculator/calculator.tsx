@@ -38,7 +38,7 @@ function DrCalculator() {
       {!showResult && (
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
           <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
-            Pension Revision Calculator (Updated on 15 Dec 2026)
+            Pension Revision Calculator (Updated on 19 Dec 2026)
           </h1>
           {!showForm && (
             <p className="text-lg leading-7 text-gray-500">
@@ -97,33 +97,37 @@ function DrCalculator() {
           </FullPageForm>
         )}
         {showResult && formState.drCalculated && formState.dec2026 && formState.jan2027 && (
-          <Result
-            retirementYear={formState.yearOptions[formState.retirementYearIndex - 1]}
-            retirementYearIndex={formState.retirementYearIndex}
-            commutation={
-              formState.pensionType.value === 'family' ? 0 : parseFloat(formState.commutation.value)
-            }
-            isFamilyPension={formState.pensionType.value === 'family'}
-            dec2026={formState.dec2026}
-            jan2027={formState.jan2027}
-            arrears={formState.jan2027.arrears}
-            arrearsBreakdown={formState.arrearsBreakdown}
-            reportInputs={{
-              pensionType: formState.pensionType.value === 'family' ? 'family' : 'service',
-              basicPension: formState.basicPension.value,
-              retirementPeriod: formState.yearOptions[formState.retirementYearIndex - 1],
-              commutation: formState.commutation.value,
-              familyPensionPeriod: formState.familyPensionPeriod.value,
-              familyPensionDate: formState.familyPensionDate.value,
-              familyPensionStartingAmount: formState.familyPensionStartingAmount.value,
-              familyPensionChanges: formState.familyPensionChanges.map((change) => ({
-                effectiveDate: change.effectiveDate.value,
-                amount: change.amount.value,
-              })),
-            }}
-            transitionDate={formState.familyPensionDate.value}
-            locale="EN-IN"
-          />
+          <div className="pt-6 pb-8">
+            <Result
+              retirementYear={formState.yearOptions[formState.retirementYearIndex - 1]}
+              retirementYearIndex={formState.retirementYearIndex}
+              commutation={
+                formState.pensionType.value === 'family'
+                  ? 0
+                  : parseFloat(formState.commutation.value)
+              }
+              isFamilyPension={formState.pensionType.value === 'family'}
+              dec2026={formState.dec2026}
+              jan2027={formState.jan2027}
+              arrears={formState.jan2027.arrears}
+              arrearsBreakdown={formState.arrearsBreakdown}
+              reportInputs={{
+                pensionType: formState.pensionType.value === 'family' ? 'family' : 'service',
+                basicPension: formState.basicPension.value,
+                retirementPeriod: formState.yearOptions[formState.retirementYearIndex - 1],
+                commutation: formState.commutation.value,
+                familyPensionPeriod: formState.familyPensionPeriod.value,
+                familyPensionDate: formState.familyPensionDate.value,
+                familyPensionStartingAmount: formState.familyPensionStartingAmount.value,
+                familyPensionChanges: formState.familyPensionChanges.map((change) => ({
+                  effectiveDate: change.effectiveDate.value,
+                  amount: change.amount.value,
+                })),
+              }}
+              transitionDate={formState.familyPensionDate.value}
+              locale="EN-IN"
+            />
+          </div>
         )}
         {!showForm && !showResult && (
           <div className="w-full flex justify-center pt-4">
