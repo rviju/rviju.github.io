@@ -50,7 +50,7 @@ function FamilyPensionHistoryFrame({
         </div>
         <Hint>
           Enter each monthly family pension amount without DR and ex-gratia. The amount on the last
-          dated change—or the starting amount if there are no changes—is used as your present family
+          dated change—or the starting amount if there are no changes—is used as the present family
           pension for the results.
         </Hint>
         <div className="mt-6">

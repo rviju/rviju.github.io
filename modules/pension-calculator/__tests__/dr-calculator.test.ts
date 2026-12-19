@@ -424,6 +424,14 @@ describe('DR Calculator projection for Jan 2027', () => {
 });
 
 describe('DR Calculator arrears projection through Dec 2026', () => {
+  it('calculates additional-pension arrears without applying dearness relief to that amount', () => {
+    const basicOnlyArrears = calculateArrears(1, 1000);
+    const arrearsWithAdditionalPension = calculateArrears(1, 1000, 1000);
+
+    expect(arrearsWithAdditionalPension - basicOnlyArrears).toBe(2233600);
+    expect(arrearsWithAdditionalPension).not.toBe(calculateArrears(1, 2000));
+  });
+
   it('subtracts the separately paid ex-gratia amounts', () => {
     expect(calculateArrears(1, 1200)).toBe(1560213.48);
   });

@@ -25,14 +25,14 @@ function FamilyPensionFrame({ period, transitionDate, dispatch }: FamilyPensionF
     <Frame canMoveForward={canMoveForward}>
       <>
         <div className="text-3xl font-extrabold leading-9 tracking-tight">
-          Did you move to family pension before or after Mar 2019?
+          Did the staff member’s pension move to family pension before or after Mar 2019?
         </div>
         <Hint>
           Choose when the family pension began. On the next screen, enter the family pension amount
           for March 2019 or the month it started, followed by any later changes.
         </Hint>
         <fieldset className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-base sm:text-lg">
-          <legend className="sr-only">When did you move to family pension?</legend>
+          <legend className="sr-only">When did the pension move to family pension?</legend>
           {(['before', 'after'] as const).map((answer) => (
             <label key={answer} className="flex items-center gap-2">
               <input
@@ -49,7 +49,7 @@ function FamilyPensionFrame({ period, transitionDate, dispatch }: FamilyPensionF
         {period.value === 'after' && (
           <div className="mt-6 space-y-5">
             <label className="block text-base sm:text-lg">
-              When did you move to family pension?
+              When did the pension move to family pension?
               <input
                 className="mt-3 block w-full border-0 border-b-2 border-green-500 bg-transparent text-base focus:border-green-600 focus:ring-0 sm:text-lg"
                 type="month"
@@ -61,7 +61,7 @@ function FamilyPensionFrame({ period, transitionDate, dispatch }: FamilyPensionF
                 }
               />
             </label>
-            <Hint>Select the month your family pension commenced.</Hint>
+            <Hint>Select the month the family pension commenced.</Hint>
             {transitionDate.isValid === false && showError && (
               <ErrorField>
                 {transitionDate.error || 'Select a month between April 2019 and December 2026'}

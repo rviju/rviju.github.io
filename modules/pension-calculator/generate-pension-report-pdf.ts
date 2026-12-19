@@ -27,10 +27,46 @@ const disclaimerText =
   'The owners/authors/publishers do not assume any responsibility for actions or non-actions taken by people who have read the content and no one shall be entitled to claim for detrimental reliance based upon any information provided or expressed herein. Your use of any information provided herein does not constitute any type of contractual relationship between yourself and the providers of this information. The owners/authors/publishers hereby disclaim all responsibility and liability for all use of any information in this material.';
 
 function formatCurrency(value: number) {
-  return `INR ${value.toLocaleString('en-IN', {
+  return `₹ ${value.toLocaleString('en-IN', {
     maximumFractionDigits: 2,
     minimumFractionDigits: 2,
   })}`;
+}
+
+let embeddedRegularFontBase64: string | null = null;
+let embeddedBoldFontBase64: string | null = null;
+let activePdfFont = 'helvetica';
+
+async function arrayBufferToBase64(arrayBuffer: ArrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function loadEmbeddedPdfFonts(pdf: jsPDF) {
+  if (typeof window === 'undefined') return;
+  if (!embeddedRegularFontBase64 || !embeddedBoldFontBase64) {
+    const [regularResponse, boldResponse] = await Promise.all([
+      fetch('/static/fonts/DejaVuSans.ttf'),
+      fetch('/static/fonts/DejaVuSans-Bold.ttf'),
+    ]);
+    if (!regularResponse.ok || !boldResponse.ok) {
+      throw new Error('Unable to load the embedded PDF fonts.');
+    }
+
+    [embeddedRegularFontBase64, embeddedBoldFontBase64] = await Promise.all([
+      arrayBufferToBase64(await regularResponse.arrayBuffer()),
+      arrayBufferToBase64(await boldResponse.arrayBuffer()),
+    ]);
+  }
+  pdf.addFileToVFS('DejaVuSans.ttf', embeddedRegularFontBase64);
+  pdf.addFont('DejaVuSans.ttf', 'DejaVuSans', 'normal');
+  pdf.addFileToVFS('DejaVuSans-Bold.ttf', embeddedBoldFontBase64);
+  pdf.addFont('DejaVuSans-Bold.ttf', 'DejaVuSans', 'bold');
 }
 
 function formatMonth(value: string) {
@@ -43,11 +79,11 @@ function formatMonth(value: string) {
 }
 
 function drawField(pdf: jsPDF, label: string, value: string, x: number, y: number, width: number) {
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(5.5);
   pdf.setTextColor(86, 97, 91);
   pdf.text(label, x, y, { maxWidth: width });
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(6.6);
   pdf.setTextColor(31, 41, 55);
   pdf.text(value, x, y + 2.8, { maxWidth: width });
@@ -61,16 +97,19 @@ function drawValueRow(
   y: number,
   width: number
 ) {
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(6.1);
   pdf.setTextColor(55, 65, 81);
   pdf.text(label, x, y, { maxWidth: width * 0.66 });
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.text(value, x + width, y, { align: 'right' });
 }
 
-function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+async function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  await loadEmbeddedPdfFonts(pdf);
+  activePdfFont = typeof window === 'undefined' ? 'helvetica' : 'DejaVuSans';
+  pdf.setFont(activePdfFont, 'normal');
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
   const margin = 10;
@@ -78,32 +117,29 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
 
   pdf.setProperties({ title: 'Pension Revision and Arrears Report' });
   pdf.setCreationDate(generatedAtUtc);
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(14);
   pdf.setTextColor(31, 41, 55);
   pdf.text('Pension Revision and Arrears Report', margin, 12);
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(6.8);
+  pdf.setTextColor(37, 99, 235);
+  const sourceLine = `Generated from https://bankonviju.in on ${formatIstDateTime(generatedAtUtc)}`;
+  pdf.textWithLink(sourceLine, margin, 17, {
+    url: 'https://bankonviju.in',
+  });
+  pdf.setDrawColor(37, 99, 235);
+  pdf.line(margin, 17.4, margin + pdf.getTextWidth(sourceLine), 17.4);
+  pdf.setDrawColor(156, 163, 175);
   pdf.setTextColor(75, 85, 99);
   pdf.text(
     `Retirement period: ${options.retirementYear} | Calculation through December 2026`,
     margin,
-    17
+    20
   );
-  pdf.setFontSize(6.8);
-  pdf.setTextColor(37, 99, 235);
-  const sourceLine = `Generated from https://bankonviju.in on ${formatIstDateTime(generatedAtUtc)}`;
-  pdf.textWithLink(sourceLine, pageWidth - margin, 17, {
-    align: 'right',
-    url: 'https://bankonviju.in',
-  });
-  pdf.setDrawColor(37, 99, 235);
-  pdf.line(pageWidth - margin - pdf.getTextWidth(sourceLine), 17.4, pageWidth - margin, 17.4);
-  pdf.setDrawColor(156, 163, 175);
-  pdf.setTextColor(75, 85, 99);
-  pdf.line(margin, 20, pageWidth - margin, 20);
+  pdf.line(margin, 23, pageWidth - margin, 23);
 
-  const inputTop = 23;
+  const inputTop = 26;
   const inputHeadingY = inputTop + 4;
   const fieldTop = inputTop + 9;
   const fieldWidth = (contentWidth - 12) / 3;
@@ -126,6 +162,12 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
         }[options.reportInputs.retirementCategory],
       ],
       ['Staff pension at retirement', formatCurrency(Number(options.reportInputs.basicPension))],
+      [
+        'Additional pension',
+        options.reportInputs.additionalPensionChoice === 'yes'
+          ? formatCurrency(Number(options.reportInputs.additionalPension))
+          : formatCurrency(0),
+      ],
       ['Monthly commutation deduction', formatCurrency(Number(options.reportInputs.commutation))]
     );
   } else {
@@ -138,6 +180,12 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     if (options.reportInputs.familyPensionPeriod === 'after') {
       inputFields.push(
         ['Staff pension at retirement', formatCurrency(Number(options.reportInputs.basicPension))],
+        [
+          'Additional pension before family pension',
+          options.reportInputs.additionalPensionChoice === 'yes'
+            ? formatCurrency(Number(options.reportInputs.additionalPension))
+            : formatCurrency(0),
+        ],
         ['Family pension effective month', options.reportInputs.familyPensionDate]
       );
     }
@@ -149,10 +197,10 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     ]);
   }
 
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(8);
   pdf.setTextColor(31, 41, 55);
-  pdf.text('INPUTS', margin + 2, inputHeadingY);
+  pdf.text('PENSION DETAILS', margin + 2, inputHeadingY);
   inputFields.forEach(([label, value], index) => {
     const column = index % 3;
     const row = Math.floor(index / 3);
@@ -169,7 +217,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   let inputBottom = fieldTop + Math.ceil(inputFields.length / 3) * 7;
   if (options.reportInputs.pensionType === 'family') {
     const changesHeadingY = inputBottom + 2;
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(activePdfFont, 'bold');
     pdf.setFontSize(5.8);
     pdf.setTextColor(55, 65, 81);
     pdf.text(
@@ -179,7 +227,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     );
     const changes = options.reportInputs.familyPensionChanges;
     if (changes.length === 0) {
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(activePdfFont, 'normal');
       pdf.text('None entered', margin + 2, changesHeadingY + 3);
       inputBottom = changesHeadingY + 5;
     } else {
@@ -188,7 +236,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
       changes.forEach((change, index) => {
         const column = index % 4;
         const row = Math.floor(index / 4);
-        pdf.setFont('helvetica', 'normal');
+        pdf.setFont(activePdfFont, 'normal');
         pdf.setFontSize(5.4);
         pdf.setTextColor(31, 41, 55);
         pdf.text(
@@ -208,9 +256,9 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   const disclaimerHeadingY = pageHeight - margin - 17;
   const financialYearCount = Math.max(options.arrearsByFinancialYear.length, 1);
   const getChartLayout = (top: number) => {
-    const arrearsHeadingY = top + 44;
+    const arrearsHeadingY = top + 51;
     const chartHeadingY = arrearsHeadingY + (options.arrearsBreakdown ? 16 : 11);
-    const chartRowsTop = chartHeadingY + 5;
+    const chartRowsTop = chartHeadingY + 9;
     const chartRowsBottom = chartRowsTop + (financialYearCount - 1) * 4 + 2;
     return { arrearsHeadingY, chartHeadingY, chartRowsTop, chartRowsBottom };
   };
@@ -218,11 +266,11 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   let chartLayout = getChartLayout(lowerTop);
   if (chartLayout.chartRowsBottom > disclaimerHeadingY - 4) {
     pdf.addPage();
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(activePdfFont, 'bold');
     pdf.setFontSize(11);
     pdf.setTextColor(31, 41, 55);
     pdf.text('Pension Revision and Arrears Report (continued)', margin, 12);
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(activePdfFont, 'normal');
     pdf.setFontSize(6.8);
     pdf.setTextColor(75, 85, 99);
     pdf.text(`Retirement period: ${options.retirementYear}`, margin, 17);
@@ -233,7 +281,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   }
   const { arrearsHeadingY, chartHeadingY, chartRowsTop } = chartLayout;
 
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(8);
   pdf.setTextColor(31, 41, 55);
   pdf.text('REVISED PENSION', margin, lowerTop + 3);
@@ -241,23 +289,23 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   const subheadY = lowerTop + 8;
   const groupGap = 8;
   const groupWidth = (contentWidth - groupGap) / 2;
+  const pensionTableLabelWidth = contentWidth * 0.5;
+  const pensionTableValueWidth = (contentWidth - pensionTableLabelWidth) / 2;
   pdf.setFontSize(6.7);
-  pdf.text('Through December 2026', margin, subheadY);
-  pdf.text('Projected January 2027', margin + groupWidth + groupGap, subheadY);
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(5.5);
-  pdf.setTextColor(75, 85, 99);
+  pdf.text('Pension component', margin, subheadY);
   pdf.text(
-    `Monthly commutation: ${formatCurrency(options.commutation)}`,
-    margin + groupWidth + groupGap,
-    subheadY + 3
+    'As on December 2026',
+    margin + pensionTableLabelWidth + pensionTableValueWidth,
+    subheadY,
+    { align: 'right' }
   );
-
+  pdf.text('Projected January 2027', margin + contentWidth, subheadY, { align: 'right' });
   const decRows = [
     [
       options.isFamilyPension ? 'Present family pension' : 'Staff pension at retirement',
       formatCurrency(options.dec2026.basicPension),
     ],
+    ['Additional pension', formatCurrency(options.dec2026.additionalPension ?? 0)],
     ['Dearness relief', formatCurrency(options.dec2026.dearnessRelief)],
     ['Ex-gratia', formatCurrency(options.dec2026.exGratia)],
     ['Additional ex-gratia', formatCurrency(options.dec2026.additionalExgratia)],
@@ -269,6 +317,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
       options.isFamilyPension ? 'Revised family pension' : 'Revised basic pension',
       formatCurrency(options.jan2027.basicPension),
     ],
+    ['Additional pension as revised', formatCurrency(options.jan2027.additionalPension ?? 0)],
     ['Dearness relief', formatCurrency(options.jan2027.dearnessRelief)],
     ['Ex-gratia', formatCurrency(options.jan2027.exGratia)],
     ['Additional ex-gratia', formatCurrency(options.jan2027.additionalExgratia)],
@@ -276,21 +325,30 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     ['Net pension', formatCurrency(options.jan2027.netPension)],
   ];
   const rowsTop = subheadY + 8;
-  decRows.forEach(([label, value], index) => {
-    drawValueRow(pdf, label, value, margin, rowsTop + index * 3.9, groupWidth - 2);
+  const decValueX = margin + pensionTableLabelWidth;
+  const janValueX = decValueX + pensionTableValueWidth;
+  decRows.forEach(([label, decValue], index) => {
+    const y = rowsTop + index * 3.9;
+    const [, janValue] = janRows[index];
+    pdf.setFont(activePdfFont, 'normal');
+    pdf.setFontSize(5.5);
+    pdf.setTextColor(55, 65, 81);
+    pdf.text(label, margin, y, { maxWidth: pensionTableLabelWidth - 2 });
+    pdf.setFont(activePdfFont, 'bold');
+    pdf.setTextColor(31, 41, 55);
+    pdf.text(decValue, decValueX + pensionTableValueWidth - 2, y, { align: 'right' });
+    pdf.text(janValue, janValueX + pensionTableValueWidth - 2, y, { align: 'right' });
   });
-  janRows.forEach(([label, value], index) => {
-    drawValueRow(
-      pdf,
-      label,
-      value,
-      margin + groupWidth + groupGap,
-      rowsTop + index * 3.9,
-      groupWidth - 2
-    );
-  });
+  pdf.setFont(activePdfFont, 'normal');
+  pdf.setFontSize(5.5);
+  pdf.setTextColor(75, 85, 99);
+  pdf.text(
+    `Monthly commutation: ${formatCurrency(options.commutation)}`,
+    margin,
+    rowsTop + decRows.length * 3.9 + 2
+  );
 
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(6.7);
   pdf.setTextColor(31, 41, 55);
   pdf.text('ARREARS', margin, arrearsHeadingY);
@@ -300,7 +358,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     arrearsHeadingY + 5
   );
   if (options.arrearsBreakdown) {
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(activePdfFont, 'normal');
     pdf.setFontSize(5.5);
     pdf.setTextColor(55, 65, 81);
     pdf.text(
@@ -319,20 +377,21 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
     );
   }
 
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(6.2);
   pdf.setTextColor(31, 41, 55);
   pdf.text('Arrears by financial year (April-March)', margin, chartHeadingY);
   const chartRight = margin + groupWidth;
+  const legendY = chartHeadingY + 4;
   pdf.setFillColor(40, 107, 82);
-  pdf.rect(chartRight - 52, chartHeadingY - 1.8, 2, 1.8, 'F');
-  pdf.setFont('helvetica', 'normal');
+  pdf.rect(chartRight - 52, legendY - 1.8, 2, 1.8, 'F');
+  pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(5.2);
-  pdf.text('Service pension', chartRight - 49, chartHeadingY);
+  pdf.text('Service pension', chartRight - 49, legendY);
   if (options.isFamilyPension) {
     pdf.setFillColor(37, 99, 235);
-    pdf.rect(chartRight - 29, chartHeadingY - 1.8, 2, 1.8, 'F');
-    pdf.text('Family pension', chartRight - 26, chartHeadingY);
+    pdf.rect(chartRight - 29, legendY - 1.8, 2, 1.8, 'F');
+    pdf.text('Family pension', chartRight - 26, legendY);
   }
   const chartRowHeight = Math.min(4, (disclaimerHeadingY - chartRowsTop - 2) / financialYearCount);
   const barX = margin + 22;
@@ -344,7 +403,7 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
   );
   options.arrearsByFinancialYear.forEach((year, index) => {
     const y = chartRowsTop + index * chartRowHeight;
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(activePdfFont, 'normal');
     pdf.setFontSize(5.8);
     pdf.setTextColor(55, 65, 81);
     pdf.text(year.financialYear, margin, y);
@@ -368,11 +427,11 @@ function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc
 
   pdf.setDrawColor(203, 213, 225);
   pdf.line(margin, disclaimerHeadingY - 2, pageWidth - margin, disclaimerHeadingY - 2);
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(6.2);
   pdf.setTextColor(31, 41, 55);
   pdf.text('DISCLAIMERS', margin, disclaimerHeadingY + 1);
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(5.2);
   pdf.setTextColor(55, 65, 81);
   const disclaimerLines = pdf.splitTextToSize(disclaimerText, contentWidth);
@@ -403,9 +462,9 @@ function formatIstDateForFilename(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function downloadPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
+async function downloadPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
   const dateForFilename = formatIstDateForFilename(generatedAtUtc);
-  createPensionReportPdf(options, generatedAtUtc).save(
+  (await createPensionReportPdf(options, generatedAtUtc)).save(
     `pension-revision-arrears-report-${dateForFilename}.pdf`
   );
 }

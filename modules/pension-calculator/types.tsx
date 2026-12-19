@@ -20,6 +20,7 @@ export type Field<T> = {
 
 export type PensionPeriodResult = {
   basicPension: number;
+  additionalPension?: number;
   dearnessRelief: number;
   exGratia: number;
   grossPension: number;
@@ -47,6 +48,8 @@ export type PensionReportInputs = {
   pensionType: 'service' | 'family';
   retirementCategory: RetirementCategory;
   basicPension: string;
+  additionalPensionChoice?: 'yes' | 'no' | '';
+  additionalPension?: string;
   retirementPeriod: string;
   commutation: string;
   familyPensionPeriod: 'before' | 'after' | '';
@@ -72,6 +75,8 @@ export type DrCalculatorFormState = {
   pensionType: Field<'service' | 'family' | ''>;
   retirementCategory: Field<RetirementCategory>;
   basicPension: Field<string>;
+  additionalPensionChoice: Field<'yes' | 'no' | ''>;
+  additionalPension: Field<string>;
   retirementYearIndex: number;
   commutation: Field<string>;
   familyPensionPeriod: Field<'before' | 'after' | ''>;
@@ -98,6 +103,16 @@ export type RetirementCategoryChangedAction = {
 
 export type BasicPensionChangedAction = {
   type: 'basic_pension_changed';
+  payload: string;
+};
+
+export type AdditionalPensionChoiceChangedAction = {
+  type: 'additional_pension_choice_changed';
+  payload: 'yes' | 'no' | '';
+};
+
+export type AdditionalPensionChangedAction = {
+  type: 'additional_pension_changed';
   payload: string;
 };
 
@@ -153,6 +168,8 @@ export type DrActionPayLoad =
   | PensionTypeChangedAction
   | RetirementCategoryChangedAction
   | BasicPensionChangedAction
+  | AdditionalPensionChoiceChangedAction
+  | AdditionalPensionChangedAction
   | CommutationChangedAction
   | RetirementYearChangedAction
   | FamilyPensionPeriodChangedAction

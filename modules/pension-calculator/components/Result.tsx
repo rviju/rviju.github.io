@@ -43,6 +43,7 @@ function Result({
   reportInputs,
   transitionDate,
   locale,
+  onRecalculate,
 }: {
   jan2027: Jan2027PensionResult;
   retirementYear: string;
@@ -55,6 +56,7 @@ function Result({
   reportInputs: PensionReportInputs;
   transitionDate: string;
   locale: string;
+  onRecalculate: () => void;
 }) {
   const [isSyncingTime, setIsSyncingTime] = useState(false);
   const [timeError, setTimeError] = useState('');
@@ -102,7 +104,11 @@ function Result({
                 amount: Number(change.amount),
               })),
             }
-          : undefined
+          : undefined,
+        (!isFamilyPension || hasPost2019FamilyPension) &&
+          reportInputs.additionalPensionChoice === 'yes'
+          ? Number(reportInputs.additionalPension)
+          : 0
       );
       downloadPensionReportPdf(
         {
@@ -145,6 +151,12 @@ function Result({
           <p className="mt-1 text-2xl font-bold text-gray-900">
             {formatCurrency(dec2026.basicPension, locale)}
           </p>
+          {!isFamilyPension && (dec2026.additionalPension ?? 0) > 0 && (
+            <p className="mt-2 text-sm text-gray-600">
+              Additional pension as on December:{' '}
+              {formatCurrency(dec2026.additionalPension ?? 0, locale)}
+            </p>
+          )}
         </div>
         <div className="rounded-lg border border-gray-300 p-4">
           <h2 className="text-lg font-semibold">After revision</h2>
@@ -152,6 +164,12 @@ function Result({
           <p className="mt-1 text-2xl font-bold text-gray-900">
             {formatCurrency(jan2027.basicPension, locale)}
           </p>
+          {!isFamilyPension && (jan2027.additionalPension ?? 0) > 0 && (
+            <p className="mt-2 text-sm text-gray-600">
+              Additional pension as on January:{' '}
+              {formatCurrency(jan2027.additionalPension ?? 0, locale)}
+            </p>
+          )}
         </div>
       </section>
 
@@ -213,14 +231,23 @@ function Result({
             {downloadError}
           </p>
         )}
-        <button
-          type="button"
-          className="primary-button mt-4"
-          onClick={downloadReport}
-          disabled={isSyncingTime}
-        >
-          {isSyncingTime ? 'Preparing report...' : 'Download detailed PDF report'}
-        </button>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={downloadReport}
+            disabled={isSyncingTime}
+          >
+            {isSyncingTime ? 'Preparing report...' : 'Download detailed PDF report'}
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-xl border border-gray-400 bg-white px-5 py-3 font-semibold text-gray-800 shadow-sm transition-colors hover:bg-gray-100"
+            onClick={onRecalculate}
+          >
+            Recalculate
+          </button>
+        </div>
       </section>
     </article>
   );

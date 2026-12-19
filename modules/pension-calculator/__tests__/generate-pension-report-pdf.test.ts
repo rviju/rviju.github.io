@@ -3,8 +3,8 @@
 import { createPensionReportPdf } from '../generate-pension-report-pdf';
 
 describe('pension report PDF', () => {
-  it('continues onto a second A4 landscape page when the family-pension history fills page one', () => {
-    const pdf = createPensionReportPdf(
+  it('continues onto a second A4 portrait page when the family-pension history fills page one', async () => {
+    const pdf = await createPensionReportPdf(
       {
         retirementYear: 'Between 01-Nov-2017 and 31-Oct-2022',
         commutation: 0,
@@ -46,7 +46,7 @@ describe('pension report PDF', () => {
           familyPensionPeriod: 'after',
           familyPensionDate: '2019-04',
           familyPensionStartingAmount: '15000',
-          familyPensionChanges: Array.from({ length: 92 }, (_, index) => {
+          familyPensionChanges: Array.from({ length: 300 }, (_, index) => {
             const monthIndex = index + 4;
             const year = 2019 + Math.floor(monthIndex / 12);
             const month = String((monthIndex % 12) + 1).padStart(2, '0');
@@ -59,20 +59,20 @@ describe('pension report PDF', () => {
     );
 
     expect(pdf.getNumberOfPages()).toBe(2);
-    expect(pdf.internal.pageSize.getWidth()).toBeCloseTo(297, 0);
-    expect(pdf.internal.pageSize.getHeight()).toBeCloseTo(210, 0);
+    expect(pdf.internal.pageSize.getWidth()).toBeCloseTo(210, 0);
+    expect(pdf.internal.pageSize.getHeight()).toBeCloseTo(297, 0);
     expect(pdf.internal.pages.flat().join('\n')).toContain(
       'independent educational resource by Vijayaraghavan R'
     );
   });
 
   it.each([
-    ['officer', 'Retired Officer', '5th BPS Period: 01.01.1986 - 30.06.1993'],
-    ['awardStaff', 'Retired Award Staff', '5th BPS Period: 01.01.1986 - 31.10.1992'],
+    ['officer', 'Retired Officer', 'Between 01-Jan-1986 and 30-Jun-1993'],
+    ['awardStaff', 'Retired Award Staff', 'Between 01-Jan-1986 and 31-Oct-1992'],
   ] as const)(
-    'includes the %s category and BPS period in a service-pension PDF',
-    (retirementCategory, categoryLabel, retirementPeriod) => {
-      const pdf = createPensionReportPdf(
+    'includes the %s category and retirement period in a service-pension PDF',
+    async (retirementCategory, categoryLabel, retirementPeriod) => {
+      const pdf = await createPensionReportPdf(
         {
           retirementYear: retirementPeriod,
           commutation: 0,
@@ -116,6 +116,8 @@ describe('pension report PDF', () => {
 
       expect(pdfText).toContain(categoryLabel);
       expect(pdfText).toContain(retirementPeriod);
+      expect(pdfText).toContain('PENSION DETAILS');
+      expect(pdfText).toContain('Generated from https://bankonviju.in');
     }
   );
 });

@@ -10,7 +10,6 @@ import { FamilyPensionHistoryFrame } from './components/FamilyPensionHistoryFram
 import { PensionTypeFrame } from './components/PensionTypeFrame';
 import { Result } from './components/Result';
 import { RetirementCategoryFrame } from './components/RetirementCategoryFrame';
-import { RetirementYearFrame } from './components/RetirementYearFrame';
 import { createResetAction, useDrReducer } from './reducer';
 
 const pensionAppDescription =
@@ -26,6 +25,11 @@ function DrCalculator() {
   const onSubmit = useCallback(() => {
     setShowForm(false);
     setShowResult(true);
+  }, []);
+
+  const onRecalculate = useCallback(() => {
+    setShowResult(false);
+    setShowForm(true);
   }, []);
 
   return (
@@ -58,12 +62,18 @@ function DrCalculator() {
               setShowResult(false);
               dispatch(createResetAction());
             }}
-            stepCount={4}
             className="text-black bg-white"
           >
             <PensionTypeFrame value={formState.pensionType} dispatch={dispatch} />
-            {formState.pensionType.value === 'service' && (
-              <RetirementCategoryFrame value={formState.retirementCategory} dispatch={dispatch} />
+            {(formState.pensionType.value === 'service' ||
+              formState.pensionType.value === 'family') && (
+              <RetirementCategoryFrame
+                value={formState.retirementCategory}
+                retirementYearIndex={formState.retirementYearIndex}
+                yearOptions={formState.yearOptions}
+                dispatch={dispatch}
+                pensionType={formState.pensionType.value}
+              />
             )}
             {formState.pensionType.value === 'family' && (
               <FamilyPensionFrame
@@ -87,14 +97,24 @@ function DrCalculator() {
               <BasicPensionFrame
                 label="Staff Pension at the time of retirement"
                 value={formState.basicPension}
+                pensionType={formState.pensionType.value}
+                additionalPensionChoice={
+                  formState.pensionType.value === 'service' ||
+                  (formState.pensionType.value === 'family' &&
+                    formState.familyPensionPeriod.value === 'after')
+                    ? formState.additionalPensionChoice
+                    : undefined
+                }
+                additionalPension={
+                  formState.pensionType.value === 'service' ||
+                  (formState.pensionType.value === 'family' &&
+                    formState.familyPensionPeriod.value === 'after')
+                    ? formState.additionalPension
+                    : undefined
+                }
                 dispatch={dispatch}
               />
             )}
-            <RetirementYearFrame
-              value={formState.retirementYearIndex}
-              options={formState.yearOptions}
-              dispatch={dispatch}
-            />
             {formState.pensionType.value === 'service' && (
               <CommutationsFrame value={formState.commutation} dispatch={dispatch} />
             )}
@@ -119,6 +139,11 @@ function DrCalculator() {
                 pensionType: formState.pensionType.value === 'family' ? 'family' : 'service',
                 retirementCategory: formState.retirementCategory.value,
                 basicPension: formState.basicPension.value,
+                additionalPensionChoice: formState.additionalPensionChoice.value,
+                additionalPension:
+                  formState.additionalPensionChoice.value === 'yes'
+                    ? formState.additionalPension.value
+                    : '0',
                 retirementPeriod: formState.yearOptions[formState.retirementYearIndex - 1],
                 commutation: formState.commutation.value,
                 familyPensionPeriod: formState.familyPensionPeriod.value,
@@ -131,6 +156,7 @@ function DrCalculator() {
               }}
               transitionDate={formState.familyPensionDate.value}
               locale="EN-IN"
+              onRecalculate={onRecalculate}
             />
           </div>
         )}

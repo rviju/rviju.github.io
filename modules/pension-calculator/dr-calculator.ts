@@ -297,13 +297,15 @@ function calculateAdditionalExgratiaBaselineDr(dateIndex: number, basicPension: 
 function calculateDec2026Pension(
   dateIndex: number,
   basicPension: number,
-  commutation: number
+  commutation: number,
+  additionalPension = 0
 ): PensionPeriodResult {
   if (!isBpsDateIndex(dateIndex)) {
     throw new RangeError(`Unsupported retirement period: dateIndex ${dateIndex}`);
   }
   assertNonNegativeAmount(basicPension, 'Basic pension');
   assertNonNegativeAmount(commutation, 'Commutation');
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
 
   let dr: string;
   let exGratia: number;
@@ -329,10 +331,12 @@ function calculateDec2026Pension(
   }
 
   const dearnessRelief = parseFloat(dr);
-  const grossPension = dearnessRelief + basicPension + exGratia + additionalExgratia;
+  const grossPension =
+    dearnessRelief + basicPension + additionalPension + exGratia + additionalExgratia;
 
   return {
     basicPension,
+    ...(additionalPension > 0 ? { additionalPension } : {}),
     dearnessRelief,
     exGratia,
     grossPension,
@@ -344,7 +348,8 @@ function calculateDec2026Pension(
 function calculateJan2027Pension(
   dateIndex: number,
   basicPension: number,
-  commutation: number
+  commutation: number,
+  additionalPension = 0
 ): PensionPeriodResult {
   const revisionFactor = pensionRevisionFactorJan2027[getBpsArrayIndex(dateIndex)];
   if (revisionFactor === undefined) {
@@ -352,14 +357,22 @@ function calculateJan2027Pension(
   }
   assertNonNegativeAmount(basicPension, 'Basic pension');
   assertNonNegativeAmount(commutation, 'Commutation');
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
 
   const revisedBasicPension = Big(Big(basicPension).mul(revisionFactor).toFixed(0, Big.round));
+  const revisedAdditionalPension = Big(
+    Big(additionalPension).mul(revisionFactor).toFixed(0, Big.round)
+  );
+  const revisedPensionIncludingAdditional = revisedBasicPension.plus(revisedAdditionalPension);
   const dr = revisedBasicPension.mul(DR_RATE_DEC_2026).toFixed(2, Big.roundDown);
-  const grossPension = revisedBasicPension.plus(dr);
+  const grossPension = revisedPensionIncludingAdditional.plus(dr);
   const netPension = grossPension.minus(commutation);
 
   return {
-    basicPension: Number(revisedBasicPension.toFixed(2, Big.round)),
+    basicPension: Number(revisedPensionIncludingAdditional.toFixed(2, Big.round)),
+    ...(additionalPension > 0
+      ? { additionalPension: Number(revisedAdditionalPension.toFixed(2, Big.round)) }
+      : {}),
     dearnessRelief: Number(dr),
     exGratia: 0,
     grossPension: Number(grossPension.toFixed(2, Big.round)),
@@ -585,8 +598,64 @@ function calculateArrearsForRange(
     .minus(exGratiaDrawn);
 }
 
-function calculateArrears(dateIndex: number, basicPension: number) {
-  const arrears = calculateArrearsForRange(dateIndex, basicPension, mar2019Month, dec2026Month);
+function calculateAdditionalPensionArrearsForRange(
+  dateIndex: number,
+  additionalPension: number,
+  startMonth: number,
+  endMonth: number
+) {
+  if (!isBpsDateIndex(dateIndex)) {
+    throw new RangeError(`Unsupported retirement period: dateIndex ${dateIndex}`);
+  }
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
+  if (
+    !Number.isInteger(startMonth) ||
+    !Number.isInteger(endMonth) ||
+    startMonth < mar2019Month ||
+    endMonth > dec2026Month ||
+    startMonth > endMonth
+  ) {
+    throw new RangeError(`Unsupported arrears range: ${startMonth} - ${endMonth}`);
+  }
+  if (dateIndex === BPS.TWELFTH_BPS) return Big(0);
+
+  const mar2019RevisionFactor = pensionRevisionFactorMar2019[getBpsArrayIndex(dateIndex)];
+  const jan2027RevisionFactor = pensionRevisionFactorJan2027[getBpsArrayIndex(dateIndex)];
+  if (mar2019RevisionFactor === undefined || jan2027RevisionFactor === undefined) {
+    throw new RangeError(`Unsupported retirement period: ${getRetirementPeriodLabel(dateIndex)}`);
+  }
+
+  const mar2019Months =
+    dateIndex <= BPS.TENTH_BPS
+      ? monthsWithinRange(startMonth, endMonth, mar2019Month, nov2022Month - 1)
+      : 0;
+  const nov2022Months = monthsWithinRange(startMonth, endMonth, nov2022Month, dec2026Month);
+  const eligibilityStartMonth = dateIndex <= BPS.TENTH_BPS ? mar2019Month : nov2022Month;
+  const drawnMonths = monthsWithinRange(startMonth, endMonth, eligibilityStartMonth, dec2026Month);
+  const additional = Big(additionalPension);
+
+  return additional
+    .mul(mar2019RevisionFactor)
+    .mul(mar2019Months)
+    .plus(additional.mul(jan2027RevisionFactor).mul(nov2022Months))
+    .minus(additional.mul(drawnMonths));
+}
+
+function calculateArrears(dateIndex: number, basicPension: number, additionalPension = 0) {
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
+  const arrears = calculateArrearsForRange(
+    dateIndex,
+    basicPension,
+    mar2019Month,
+    dec2026Month
+  ).plus(
+    calculateAdditionalPensionArrearsForRange(
+      dateIndex,
+      additionalPension,
+      mar2019Month,
+      dec2026Month
+    )
+  );
   return Number(arrears.toFixed(2, Big.round));
 }
 
@@ -594,10 +663,12 @@ function getFamilyPensionArrearsSegments(
   basicPension: number,
   startingFamilyPension: number,
   transitionDate: string | null,
-  changes: FamilyPensionArrearsInputs['changes']
+  changes: FamilyPensionArrearsInputs['changes'],
+  additionalPension = 0
 ) {
   assertNonNegativeAmount(basicPension, 'Basic pension');
   assertNonNegativeAmount(startingFamilyPension, 'Family pension');
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
 
   const startingMonth = transitionDate
     ? (() => {
@@ -671,23 +742,34 @@ function calculateArrearsWithFamilyPension(
   basicPension: number,
   startingFamilyPension: number,
   transitionDate: string | null,
-  changes: FamilyPensionArrearsInputs['changes']
+  changes: FamilyPensionArrearsInputs['changes'],
+  additionalPension = 0
 ) {
   const segments = getFamilyPensionArrearsSegments(
     basicPension,
     startingFamilyPension,
     transitionDate,
-    changes
+    changes,
+    additionalPension
   );
   const before = segments
     .filter((segment) => segment.isBasicPension)
-    .reduce(
-      (total, segment) =>
-        total.plus(
-          calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
-        ),
-      Big(0)
-    );
+    .reduce((total, segment) => {
+      const segmentArrears = calculateArrearsForRange(
+        dateIndex,
+        segment.pension,
+        segment.startMonth,
+        segment.endMonth
+      ).plus(
+        calculateAdditionalPensionArrearsForRange(
+          dateIndex,
+          additionalPension,
+          segment.startMonth,
+          segment.endMonth
+        )
+      );
+      return total.plus(segmentArrears);
+    }, Big(0));
   const after = segments
     .filter((segment) => !segment.isBasicPension)
     .reduce(
@@ -709,14 +791,20 @@ function calculateArrearsWithFamilyPension(
 function calculateArrearsByFinancialYear(
   dateIndex: number,
   basicPension: number,
-  familyPension?: FamilyPensionArrearsInputs
+  familyPension?: FamilyPensionArrearsInputs,
+  additionalPension = 0
 ): FinancialYearArrears[] {
+  assertNonNegativeAmount(additionalPension, 'Additional pension');
+  if (!familyPension) {
+    assertNonNegativeAmount(basicPension, 'Basic pension');
+  }
   const segments = familyPension
     ? getFamilyPensionArrearsSegments(
         basicPension,
         familyPension.startingAmount,
         familyPension.transitionDate,
-        familyPension.changes
+        familyPension.changes,
+        additionalPension
       )
     : [
         {
@@ -726,13 +814,23 @@ function calculateArrearsByFinancialYear(
           isBasicPension: true,
         },
       ];
-  if (!familyPension) assertNonNegativeAmount(basicPension, 'Basic pension');
 
   const total = segments.reduce(
     (sum, segment) =>
-      sum.plus(
-        calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
-      ),
+      sum
+        .plus(
+          calculateArrearsForRange(dateIndex, segment.pension, segment.startMonth, segment.endMonth)
+        )
+        .plus(
+          segment.isBasicPension
+            ? calculateAdditionalPensionArrearsForRange(
+                dateIndex,
+                additionalPension,
+                segment.startMonth,
+                segment.endMonth
+              )
+            : Big(0)
+        ),
     Big(0)
   );
 
@@ -750,8 +848,25 @@ function calculateArrearsByFinancialYear(
             ? sum.plus(calculateArrearsForRange(dateIndex, segment.pension, startMonth, endMonth))
             : sum;
         }, Big(0));
-    const servicePensionArrears = Number(calculateAmountForSegments(true).toFixed(2, Big.round));
-    const amount = calculateAmountForSegments(true).plus(calculateAmountForSegments(false));
+    const additionalPensionArrears = segments
+      .filter((segment) => segment.isBasicPension)
+      .reduce((sum, segment) => {
+        const startMonth = Math.max(yearStart, segment.startMonth);
+        const endMonth = Math.min(yearEnd, segment.endMonth);
+        return startMonth <= endMonth
+          ? sum.plus(
+              calculateAdditionalPensionArrearsForRange(
+                dateIndex,
+                additionalPension,
+                startMonth,
+                endMonth
+              )
+            )
+          : sum;
+      }, Big(0));
+    const serviceArrears = calculateAmountForSegments(true).plus(additionalPensionArrears);
+    const servicePensionArrears = Number(serviceArrears.toFixed(2, Big.round));
+    const amount = serviceArrears.plus(calculateAmountForSegments(false));
     const arrears = Number(amount.toFixed(2, Big.round));
     financialYears.push({
       financialYear: `${year}-${String(year + 1).slice(-2)}`,
