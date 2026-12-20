@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { calculateArrearsByFinancialYear } from '../dr-calculator';
 import { downloadPensionReportPdf } from '../generate-pension-report-pdf';
-import { getUtcTimestamp } from '../get-utc-time';
 import {
   ArrearsBreakdown,
   Jan2027PensionResult,
@@ -31,6 +30,17 @@ function previousMonth(value: string) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+function AmountRow({ label, value, locale }: { label: string; value: number; locale: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-gray-200 py-2">
+      <dt className="min-w-0 flex-1 text-sm text-gray-600">{label}</dt>
+      <dd className="shrink-0 text-right font-semibold text-gray-900">
+        {formatCurrency(value, locale)}
+      </dd>
+    </div>
+  );
+}
+
 function Result({
   dec2026,
   jan2027,
@@ -58,31 +68,12 @@ function Result({
   locale: string;
   onRecalculate: () => void;
 }) {
-  const [isSyncingTime, setIsSyncingTime] = useState(false);
-  const [timeError, setTimeError] = useState('');
+  const [isPreparingReport, setIsPreparingReport] = useState(false);
   const [downloadError, setDownloadError] = useState('');
 
   const downloadReport = async () => {
     setDownloadError('');
-    setTimeError('');
-    setIsSyncingTime(true);
-
-    let timestamp: number;
-    let performanceTimestamp: number;
-    try {
-      try {
-        timestamp = await getUtcTimestamp();
-      } catch {
-        await new Promise((resolve) => window.setTimeout(resolve, 2000));
-        timestamp = await getUtcTimestamp();
-      }
-      performanceTimestamp = performance.now();
-    } catch (error) {
-      console.error('Unable to get the current UTC time.', error);
-      setTimeError('Error');
-      setIsSyncingTime(false);
-      return;
-    }
+    setIsPreparingReport(true);
 
     try {
       const hasPost2019FamilyPension =
@@ -110,26 +101,23 @@ function Result({
           ? Number(reportInputs.additionalPension)
           : 0
       );
-      downloadPensionReportPdf(
-        {
-          retirementYear,
-          commutation,
-          isFamilyPension,
-          dec2026,
-          jan2027,
-          arrears,
-          arrearsBreakdown,
-          arrearsByFinancialYear,
-          reportInputs,
-          transitionDate,
-        },
-        new Date(timestamp + performance.now() - performanceTimestamp)
-      );
+      await downloadPensionReportPdf({
+        retirementYear,
+        commutation,
+        isFamilyPension,
+        dec2026,
+        jan2027,
+        arrears,
+        arrearsBreakdown,
+        arrearsByFinancialYear,
+        reportInputs,
+        transitionDate,
+      });
     } catch (error) {
       console.error('Unable to generate the pension report PDF.', error);
       setDownloadError('The PDF could not be generated. Please try again.');
     } finally {
-      setIsSyncingTime(false);
+      setIsPreparingReport(false);
     }
   };
 
@@ -144,32 +132,94 @@ function Result({
         </p>
       </header>
 
+      <section
+        className="rounded-lg border border-primary-300 bg-primary-50 p-5"
+        aria-labelledby="report-download"
+      >
+        <h2 id="report-download" className="text-lg font-semibold text-gray-900">
+          Get your detailed pension report
+        </h2>
+        <p className="mt-1 text-sm text-gray-700">
+          The PDF includes your pension details, a before-and-after component comparison,
+          provisional arrears, the year-wise arrears breakdown and chart, and the calculation
+          assumptions and disclaimers. Download a copy to keep and review.
+        </p>
+        {downloadError && (
+          <p className="mt-3 text-sm font-medium text-red-700" role="alert">
+            {downloadError}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={downloadReport}
+            disabled={isPreparingReport}
+          >
+            {isPreparingReport ? 'Preparing report...' : 'Download detailed PDF report'}
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-xl border border-gray-400 bg-white px-5 py-3 font-semibold text-gray-800 shadow-sm transition-colors hover:bg-gray-100"
+            onClick={onRecalculate}
+          >
+            Recalculate
+          </button>
+        </div>
+      </section>
+
       <section className="grid gap-4 md:grid-cols-2" aria-label="Pension before and after revision">
         <div className="rounded-lg border border-gray-300 p-4">
-          <h2 className="text-lg font-semibold">Before revision</h2>
-          <p className="mt-1 text-sm text-gray-600">Monthly pension through December 2026</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {formatCurrency(dec2026.basicPension, locale)}
-          </p>
-          {!isFamilyPension && (dec2026.additionalPension ?? 0) > 0 && (
-            <p className="mt-2 text-sm text-gray-600">
-              Additional pension as on December:{' '}
-              {formatCurrency(dec2026.additionalPension ?? 0, locale)}
-            </p>
-          )}
+          <h2 className="mb-1 text-lg font-semibold">Pension through December 2026</h2>
+          <p className="mb-2 text-sm text-gray-600">Retirement period: {retirementYear}</p>
+          <dl>
+            <AmountRow
+              label={isFamilyPension ? 'Present family pension' : 'Basic pension at retirement'}
+              value={dec2026.basicPension}
+              locale={locale}
+            />
+            <AmountRow
+              label="Additional pension"
+              value={dec2026.additionalPension ?? 0}
+              locale={locale}
+            />
+            <AmountRow label="Dearness relief" value={dec2026.dearnessRelief} locale={locale} />
+            <AmountRow label="Ex-gratia" value={dec2026.exGratia} locale={locale} />
+            <AmountRow
+              label="Additional ex-gratia"
+              value={dec2026.additionalExgratia}
+              locale={locale}
+            />
+            <AmountRow label="Gross pension" value={dec2026.grossPension} locale={locale} />
+            <AmountRow label="Net pension" value={dec2026.netPension} locale={locale} />
+          </dl>
         </div>
         <div className="rounded-lg border border-gray-300 p-4">
-          <h2 className="text-lg font-semibold">After revision</h2>
-          <p className="mt-1 text-sm text-gray-600">Revised monthly pension from January 2027</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">
-            {formatCurrency(jan2027.basicPension, locale)}
+          <h2 className="mb-1 text-lg font-semibold">Projected pension from January 2027</h2>
+          <p className="mb-2 text-sm text-gray-600">
+            Monthly commutation: {formatCurrency(commutation, locale)}
           </p>
-          {!isFamilyPension && (jan2027.additionalPension ?? 0) > 0 && (
-            <p className="mt-2 text-sm text-gray-600">
-              Additional pension as on January:{' '}
-              {formatCurrency(jan2027.additionalPension ?? 0, locale)}
-            </p>
-          )}
+          <dl>
+            <AmountRow
+              label={isFamilyPension ? 'Revised family pension' : 'Revised basic pension'}
+              value={jan2027.basicPension}
+              locale={locale}
+            />
+            <AmountRow
+              label="Additional pension as revised"
+              value={jan2027.additionalPension ?? 0}
+              locale={locale}
+            />
+            <AmountRow label="Dearness relief" value={jan2027.dearnessRelief} locale={locale} />
+            <AmountRow label="Ex-gratia" value={jan2027.exGratia} locale={locale} />
+            <AmountRow
+              label="Additional ex-gratia"
+              value={jan2027.additionalExgratia}
+              locale={locale}
+            />
+            <AmountRow label="Gross pension" value={jan2027.grossPension} locale={locale} />
+            <AmountRow label="Net pension" value={jan2027.netPension} locale={locale} />
+          </dl>
         </div>
       </section>
 
@@ -206,48 +256,6 @@ function Result({
           amount may vary based on IBA/bank guidelines and circulars. In case of any difference or
           discrepancy, users should follow the official bank circulars and calculations.
         </p>
-      </section>
-
-      <section className="rounded-lg border border-gray-300 bg-gray-50 p-5 text-center">
-        <h2 className="text-lg font-semibold text-gray-900">Need the year-wise breakdown?</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Download the detailed report for the year-wise split and calculation details.
-        </p>
-        {timeError && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm text-red-700">
-            <p role="alert">{timeError}</p>
-            <button
-              type="button"
-              className="font-semibold underline"
-              onClick={downloadReport}
-              disabled={isSyncingTime}
-            >
-              Retry
-            </button>
-          </div>
-        )}
-        {downloadError && (
-          <p className="mt-3 text-sm font-medium text-red-700" role="alert">
-            {downloadError}
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            className="primary-button"
-            onClick={downloadReport}
-            disabled={isSyncingTime}
-          >
-            {isSyncingTime ? 'Preparing report...' : 'Download detailed PDF report'}
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded-xl border border-gray-400 bg-white px-5 py-3 font-semibold text-gray-800 shadow-sm transition-colors hover:bg-gray-100"
-            onClick={onRecalculate}
-          >
-            Recalculate
-          </button>
-        </div>
       </section>
     </article>
   );

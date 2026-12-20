@@ -10,6 +10,7 @@ import { FamilyPensionHistoryFrame } from './components/FamilyPensionHistoryFram
 import { PensionTypeFrame } from './components/PensionTypeFrame';
 import { Result } from './components/Result';
 import { RetirementCategoryFrame } from './components/RetirementCategoryFrame';
+import { formatPensionCalculatorLastUpdatedDate } from './config';
 import { createResetAction, useDrReducer } from './reducer';
 
 const pensionAppDescription =
@@ -43,7 +44,7 @@ function DrCalculator() {
       {!showResult && (
         <div className="pt-6 pb-8 space-y-2 md:space-y-5">
           <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 sm:text-4xl sm:leading-10 md:text-5xl md:leading-14">
-            Pension Revision Calculator (Updated on 19 Dec 2026)
+            Pension Revision Calculator (Updated on {formatPensionCalculatorLastUpdatedDate()})
           </h1>
           {!showForm && (
             <p className="text-lg leading-7 text-gray-500">

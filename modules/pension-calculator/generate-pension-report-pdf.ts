@@ -1,5 +1,9 @@
 import { jsPDF } from 'jspdf';
-import { formatIstDateTime } from './get-utc-time';
+import {
+  formatPensionCalculatorLastUpdatedDate,
+  getPensionCalculatorLastUpdatedDate,
+  PENSION_CALCULATOR_LAST_UPDATED,
+} from './config';
 import {
   ArrearsBreakdown,
   FinancialYearArrears,
@@ -105,7 +109,7 @@ function drawValueRow(
   pdf.text(value, x + width, y, { align: 'right' });
 }
 
-async function createPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
+async function createPensionReportPdf(options: PensionReportPdfOptions) {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   await loadEmbeddedPdfFonts(pdf);
   activePdfFont = typeof window === 'undefined' ? 'helvetica' : 'DejaVuSans';
@@ -116,7 +120,7 @@ async function createPensionReportPdf(options: PensionReportPdfOptions, generate
   const contentWidth = pageWidth - margin * 2;
 
   pdf.setProperties({ title: 'Pension Revision and Arrears Report' });
-  pdf.setCreationDate(generatedAtUtc);
+  pdf.setCreationDate(getPensionCalculatorLastUpdatedDate());
   pdf.setFont(activePdfFont, 'bold');
   pdf.setFontSize(14);
   pdf.setTextColor(31, 41, 55);
@@ -124,12 +128,23 @@ async function createPensionReportPdf(options: PensionReportPdfOptions, generate
   pdf.setFont(activePdfFont, 'normal');
   pdf.setFontSize(6.8);
   pdf.setTextColor(37, 99, 235);
-  const sourceLine = `Generated from https://bankonviju.in on ${formatIstDateTime(generatedAtUtc)}`;
-  pdf.textWithLink(sourceLine, margin, 17, {
+  const generatedOnText = 'Generated on ';
+  pdf.setTextColor(75, 85, 99);
+  pdf.text(generatedOnText, margin, 17);
+  const siteNameX = margin + pdf.getTextWidth(generatedOnText);
+  const siteName = 'bankonviju.in';
+  pdf.setTextColor(37, 99, 235);
+  pdf.textWithLink(siteName, siteNameX, 17, {
     url: 'https://bankonviju.in',
   });
   pdf.setDrawColor(37, 99, 235);
-  pdf.line(margin, 17.4, margin + pdf.getTextWidth(sourceLine), 17.4);
+  pdf.line(siteNameX, 17.4, siteNameX + pdf.getTextWidth(siteName), 17.4);
+  pdf.setTextColor(75, 85, 99);
+  pdf.text(
+    ` - contains updates as of ${formatPensionCalculatorLastUpdatedDate('long')}`,
+    siteNameX + pdf.getTextWidth(siteName),
+    17
+  );
   pdf.setDrawColor(156, 163, 175);
   pdf.setTextColor(75, 85, 99);
   pdf.text(
@@ -446,26 +461,9 @@ function previousMonth(value: string) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-function formatIstDateForFilename(date: Date) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const year = parts.find((part) => part.type === 'year')?.value;
-  const month = parts.find((part) => part.type === 'month')?.value;
-  const day = parts.find((part) => part.type === 'day')?.value;
-  if (!year || !month || !day) {
-    throw new Error('Unable to format the report generation date in IST.');
-  }
-  return `${year}-${month}-${day}`;
-}
-
-async function downloadPensionReportPdf(options: PensionReportPdfOptions, generatedAtUtc: Date) {
-  const dateForFilename = formatIstDateForFilename(generatedAtUtc);
-  (await createPensionReportPdf(options, generatedAtUtc)).save(
-    `pension-revision-arrears-report-${dateForFilename}.pdf`
+async function downloadPensionReportPdf(options: PensionReportPdfOptions) {
+  (await createPensionReportPdf(options)).save(
+    `pension-revision-arrears-report-${PENSION_CALCULATOR_LAST_UPDATED}.pdf`
   );
 }
 
