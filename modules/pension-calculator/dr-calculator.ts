@@ -34,8 +34,6 @@ const DEC_2026_MONTH = toMonthIndex(2026, 12);
 const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const DR_RATE_DEC_2026 = 0.2783;
-const DR_RATE_MAR_2019_ARREARS = 0.228789;
-const DR_RATE_NOV_2022_ARREARS = 0.177266;
 
 function toMonthIndex(year: number, month: number): number {
   return year * MONTHS_PER_YEAR + month - 1;
@@ -507,6 +505,58 @@ function calculateNeutralizedDrDrawn(
   return total;
 }
 
+/**
+ * Revised DR rates (percent) applied to the updated/revised pension. One common
+ * schedule for all BPS retirement periods. Rates up to Oct-2022 apply to the
+ * Mar-2019 revised pension; rates from Nov-2022 apply to the Nov-2022 revision.
+ */
+const revisedDrPeriods: Array<{ startMonth: number; endMonth: number; ratePercent: string }> = [
+  { startMonth: toMonthIndex(2019, 3), endMonth: toMonthIndex(2019, 7), ratePercent: '9.31' }, // Mar 2019-Jul 2019
+  { startMonth: toMonthIndex(2019, 8), endMonth: toMonthIndex(2020, 1), ratePercent: '14.21' }, // Aug 2019-Jan 2020
+  { startMonth: toMonthIndex(2020, 2), endMonth: toMonthIndex(2020, 7), ratePercent: '19.67' }, // Feb 2020-Jul 2020
+  { startMonth: toMonthIndex(2020, 8), endMonth: toMonthIndex(2021, 1), ratePercent: '20.79' }, // Aug 2020-Jan 2021
+  { startMonth: toMonthIndex(2021, 2), endMonth: toMonthIndex(2021, 7), ratePercent: '26.18' }, // Feb 2021-Jul 2021
+  { startMonth: toMonthIndex(2021, 8), endMonth: toMonthIndex(2022, 1), ratePercent: '27.79' }, // Aug 2021-Jan 2022
+  { startMonth: toMonthIndex(2022, 2), endMonth: toMonthIndex(2022, 7), ratePercent: '32.97' }, // Feb 2022-Jul 2022
+  { startMonth: toMonthIndex(2022, 8), endMonth: toMonthIndex(2022, 10), ratePercent: '36.82' }, // Aug 2022-Oct 2022
+  { startMonth: toMonthIndex(2022, 11), endMonth: toMonthIndex(2023, 1), ratePercent: '5.60' }, // Nov 2022-Jan 2023
+  { startMonth: toMonthIndex(2023, 2), endMonth: toMonthIndex(2023, 7), ratePercent: '9.40' }, // Feb 2023-Jul 2023
+  { startMonth: toMonthIndex(2023, 8), endMonth: toMonthIndex(2024, 1), ratePercent: '12.07' }, // Aug 2023-Jan 2024
+  { startMonth: toMonthIndex(2024, 2), endMonth: toMonthIndex(2024, 7), ratePercent: '15.73' }, // Feb 2024-Jul 2024
+  { startMonth: toMonthIndex(2024, 8), endMonth: toMonthIndex(2025, 1), ratePercent: '17.20' }, // Aug 2024-Jan 2025
+  { startMonth: toMonthIndex(2025, 2), endMonth: toMonthIndex(2025, 7), ratePercent: '21.20' }, // Feb 2025-Jul 2025
+  { startMonth: toMonthIndex(2025, 8), endMonth: toMonthIndex(2026, 1), ratePercent: '21.13' }, // Aug 2025-Jan 2026
+  { startMonth: toMonthIndex(2026, 2), endMonth: toMonthIndex(2026, 7), ratePercent: '25.00' }, // Feb 2026-Jul 2026
+  { startMonth: toMonthIndex(2026, 8), endMonth: toMonthIndex(2026, 12), ratePercent: '27.83' }, // Aug 2026-Dec 2026
+];
+
+/**
+ * Revised DR payable for a month range, calculated period by period.
+ * Cohorts after 10th BPS have no payable Mar-2019 revision before Nov-2022.
+ */
+function calculateRevisedDrPayable(
+  dateIndex: number,
+  revisedBasicMar2019: Big,
+  revisedBasicNov2022: Big,
+  startMonth: number,
+  endMonth: number
+) {
+  let total = Big(0);
+  for (const period of revisedDrPeriods) {
+    const isMar2019Revision = period.startMonth < nov2022Month;
+    if (isMar2019Revision && dateIndex > BPS.TENTH_BPS) continue;
+
+    const months = monthsWithinRange(startMonth, endMonth, period.startMonth, period.endMonth);
+    if (months === 0) continue;
+
+    const revisedBasic = isMar2019Revision ? revisedBasicMar2019 : revisedBasicNov2022;
+    total = total.plus(
+      revisedBasic.mul(period.ratePercent).div(PERCENTAGE_DIVISOR).mul(months)
+    );
+  }
+  return total;
+}
+
 function calculateArrearsForRange(
   dateIndex: number,
   basicPension: number,
@@ -553,13 +603,14 @@ function calculateArrearsForRange(
     .mul(mar2019Months)
     .plus(revisedBasicNov2022.mul(nov2022Months));
 
-  // DR on the revised pension, using the rates from the original calculator.
-  // These should be reconciled to the governing pension-revision settlement
-  // circular before changing their values.
-  const revisedDrPayable = revisedBasicMar2019
-    .mul(DR_RATE_MAR_2019_ARREARS)
-    .mul(mar2019Months)
-    .plus(revisedBasicNov2022.mul(DR_RATE_NOV_2022_ARREARS).mul(nov2022Months));
+  // Revised DR on the revised pension, at the rate for each period.
+  const revisedDrPayable = calculateRevisedDrPayable(
+    dateIndex,
+    revisedBasicMar2019,
+    revisedBasicNov2022,
+    startMonth,
+    endMonth
+  );
 
   // Deduct the basic pension already drawn over the eligible arrears period.
   const eligibilityStartMonth = dateIndex <= BPS.TENTH_BPS ? mar2019Month : nov2022Month;
