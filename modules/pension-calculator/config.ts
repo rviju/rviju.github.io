@@ -1,4 +1,4 @@
-const PENSION_CALCULATOR_LAST_UPDATED = '2026-12-20';
+const PENSION_CALCULATOR_LAST_UPDATED = '2026-12-22';
 
 function getPensionCalculatorLastUpdatedDate() {
   return new Date(`${PENSION_CALCULATOR_LAST_UPDATED}T00:00:00.000Z`);
