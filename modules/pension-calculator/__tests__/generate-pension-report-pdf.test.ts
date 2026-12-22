@@ -113,7 +113,7 @@ describe('pension report PDF', () => {
       expect(pdfText).toContain('PENSION DETAILS');
       expect(pdfText).toContain('Generated on ');
       expect(pdfText).toContain('bankonviju.in');
-      expect(pdfText).toContain('contains updates as of 20 December 2026');
+      expect(pdfText).toContain('contains updates as of 22 December 2026');
     }
   );
 });
